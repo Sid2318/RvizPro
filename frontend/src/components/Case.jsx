@@ -65,22 +65,45 @@ export default function Case({ id, cases }) {
       {c.scaling && (
         <>
           <h2>4 · Scaling the design — 3 levels</h2>
-          <p className="muted">How the same system grows as users and actions increase, and <em>why</em> each piece is added.</p>
+          <p className="muted">The same system at growing load. Each level shows the numbers (RPS, storage, latency), the high-level design, and <em>why that HLD</em> is the right choice at that scale.</p>
           <div className="scale-levels">
-            {c.scaling.map((lv) => (
+            {c.scaling.map((lv, i) => (
               <div className="scale-card" key={lv.level}>
                 <div className="scale-head">
                   <span className="scale-badge">{lv.level}</span>
                   <span className="scale-label">{lv.label}</span>
-                  <span className="scale-load">{lv.scale}</span>
+                  {lv.users && <span className="scale-users">{lv.users}</span>}
                 </div>
                 <p className="scale-summary">{lv.summary}</p>
+
+                {lv.metrics && (
+                  <div className="scale-metrics">
+                    {lv.metrics.map((m) => (
+                      <div className="metric" key={m.k}>
+                        <span className="metric-k">{m.k}</span>
+                        <span className="metric-v">{m.v}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="scale-sub">High-level design</div>
                 <Flow nodes={lv.arch} />
+
+                {lv.whyHld && (
+                  <div className="why-hld">
+                    <span className="why-hld-tag">Why this HLD</span>
+                    <p>{lv.whyHld}</p>
+                  </div>
+                )}
+
+                <div className="scale-sub">What we add at this level &amp; why</div>
                 <ul className="scale-changes">
                   {lv.changes.map((ch) => (
                     <li key={ch.what}><strong>{ch.what}</strong><span>{ch.why}</span></li>
                   ))}
                 </ul>
+                {i < c.scaling.length - 1 && <div className="scale-next">⬇ load grows</div>}
               </div>
             ))}
           </div>
