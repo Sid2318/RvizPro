@@ -167,6 +167,20 @@ h3 { margin: 0 0 .4rem; }
 .flow-arrow { color:var(--brand); font-weight:800; font-size:1.3rem; }
 @keyframes pop { from { opacity:0; transform: scale(.8);} to { opacity:1; transform:none; } }
 
+/* scaling levels (case study) */
+.scale-levels { display:grid; gap:1rem; }
+.scale-card { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:12px; padding:1rem 1.2rem; animation:fadeUp .35s both; }
+.scale-head { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+.scale-badge { background:var(--accent); color:#fff; font-weight:700; font-size:.8rem; padding:.2rem .6rem; border-radius:999px; }
+.scale-label { font-weight:700; font-size:1.05rem; }
+.scale-load { margin-left:auto; color:var(--muted); font-size:.85rem; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.scale-summary { margin:.5rem 0 0; color:var(--ink-2); }
+.scale-changes { list-style:none; padding:0; margin:.4rem 0 0; display:grid; gap:.5rem; }
+.scale-changes li { display:grid; gap:.15rem; padding:.55rem .75rem; background:var(--bg); border:1px solid var(--line); border-radius:9px; }
+.scale-changes li strong { color:var(--ink); }
+.scale-changes li span { color:var(--muted); font-size:.92rem; }
+@media (max-width:560px){ .scale-load { margin-left:0; flex-basis:100%; } }
+
 /* shared viz bits */
 .btn-row { display:flex; gap:.5rem; flex-wrap:wrap; margin:.6rem 0; align-items:center; }
 .btn { background:var(--brand); color:#fff; border:0; padding:.5rem 1rem; border-radius:8px; cursor:pointer; font-weight:600; font-size:.9rem; }

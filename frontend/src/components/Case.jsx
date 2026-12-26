@@ -62,12 +62,37 @@ export default function Case({ id, cases }) {
 
       {Viz && (<><h2>Try it yourself</h2><div className="viz-box"><Viz /></div></>)}
 
-      <h2>4 · Deep dive</h2>
+      {c.scaling && (
+        <>
+          <h2>4 · Scaling the design — 3 levels</h2>
+          <p className="muted">How the same system grows as users and actions increase, and <em>why</em> each piece is added.</p>
+          <div className="scale-levels">
+            {c.scaling.map((lv) => (
+              <div className="scale-card" key={lv.level}>
+                <div className="scale-head">
+                  <span className="scale-badge">{lv.level}</span>
+                  <span className="scale-label">{lv.label}</span>
+                  <span className="scale-load">{lv.scale}</span>
+                </div>
+                <p className="scale-summary">{lv.summary}</p>
+                <Flow nodes={lv.arch} />
+                <ul className="scale-changes">
+                  {lv.changes.map((ch) => (
+                    <li key={ch.what}><strong>{ch.what}</strong><span>{ch.why}</span></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <h2>{c.scaling ? '5' : '4'} · Deep dive</h2>
       <div className="grid">
         {c.deepDive.map((d) => <div className="card" key={d.h}><h3>{d.h}</h3><p>{d.p}</p></div>)}
       </div>
 
-      <h2>5 · Trade-offs</h2>
+      <h2>{c.scaling ? '6' : '5'} · Trade-offs</h2>
       <ul className="takeaways">{c.tradeoffs.map((t) => <li key={t}>⚖️ {t}</li>)}</ul>
 
       <h2>Follow-up questions to practise</h2>
