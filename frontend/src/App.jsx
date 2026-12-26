@@ -141,7 +141,7 @@ export default function App() {
         {side && <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>}
         <a className="brand" href="#/"><Logo size={26} /> RvizPro</a>
         <nav className="tabs">
-          {all.map((s) => <a key={s.id} href={href(s)} className={'tab' + (area === s.id ? ' on' : '')} style={area === s.id ? { borderColor: s.color, color: s.color } : undefined}>{s.emoji} <span>{s.id === 'sd' ? 'System Design' : s.id === 'ai' ? 'Ai Coding' : s.id === 'cheat' ? 'Cheatsheets' : s.id.toUpperCase()}</span></a>)}
+          {all.map((s) => <a key={s.id} href={href(s)} className={'tab' + (area === s.id ? ' on' : '')} style={area === s.id ? { borderColor: s.color, color: s.color } : undefined}>{s.emoji} <span>{s.id === 'sd' ? 'System Design' : s.id === 'ai' ? 'Ai Coding' : s.id === 'cheat' ? 'Cheatsheets' : s.id === 'servicenow' ? 'ServiceNow' : s.id.toUpperCase()}</span></a>)}
         </nav>
         <button className="theme-toggle" onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')} aria-label="Toggle light/dark theme" title={mode === 'dark' ? 'Switch to light' : 'Switch to dark'}>{mode === 'dark' ? '☀️' : '🌙'}</button>
       </header>

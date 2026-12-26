@@ -1,0 +1,219 @@
+[
+  {
+    "id": "acls-and-roles",
+    "section": "Platform Services",
+    "emoji": "\ud83d\udd12",
+    "title": "Access Control (ACLs & Roles)",
+    "summary": "ACL rules secure table and field operations by combining required roles, conditions, and scripts, with default-deny.",
+    "concepts": [
+      {
+        "h": "What an ACL protects",
+        "p": "An Access Control rule (ACL) secures an operation on an object, such as create, read, write, or delete on a table or a specific field. ServiceNow uses default-deny: if no matching ACL grants access, the operation is blocked. This keeps data safe unless access is explicitly allowed.",
+        "analogy": "Like a locked door that stays shut until a rule hands you a key."
+      },
+      {
+        "h": "The three ACL checks",
+        "p": "A matching ACL grants access only if all of its parts pass: the user must hold at least one of the required roles, the condition must evaluate true, and the script must return true (answer=true). If any part fails, that ACL does not grant access. Field-level ACLs are evaluated in addition to table-level ACLs, so both must allow the operation.",
+        "analogy": "Three locks on the same door; every lock must open."
+      },
+      {
+        "h": "Roles and groups",
+        "p": "A role is a named collection of permissions. Roles are usually assigned to a Group, and users inherit roles by being members of that group, which makes administration far easier than assigning roles per user. Roles can also contain other roles, so granting one role can imply several others.",
+        "analogy": "A role is a badge; a group is the team everyone on it wears the same badge."
+      },
+      {
+        "h": "admin and elevated privilege",
+        "p": "The admin role is broad but does not automatically include every high-risk capability. Sensitive actions require elevating to the security_admin privilege (the elevate option), which lets an admin edit high-security ACLs and the system security settings. This separation reduces accidental changes to critical security configuration.",
+        "analogy": "Being manager still needs a special keycard for the vault."
+      },
+      {
+        "h": "Contextual security",
+        "p": "ServiceNow's security model is contextual and layered: the result depends on the operation, the object, the user's roles, data conditions, and script logic evaluated together. Because the most specific matching ACLs apply and all parts must pass, the same user can read a record but be denied on a protected field. This fine-grained model is what makes platform data governance possible."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "ACL evaluation when a user opens a record",
+        "kind": "sequence",
+        "actors": ["User", "Platform", "ACL engine", "Table"],
+        "messages": [
+          {"from": "User", "to": "Platform", "label": "Open incident record (read)"},
+          {"from": "Platform", "to": "ACL engine", "label": "Find matching ACLs"},
+          {"from": "ACL engine", "to": "ACL engine", "label": "Check role AND condition AND script"},
+          {"from": "ACL engine", "to": "Table", "label": "Access granted: read record"},
+          {"from": "Table", "to": "User", "label": "Record shown (protected fields hidden)"}
+        ],
+        "frames": [
+          {"step": 1, "note": "A user requests to read an incident record.", "states": {"User": "current"}},
+          {"step": 2, "note": "The platform locates ACLs matching the operation and object.", "states": {"Platform": "active"}},
+          {"step": 3, "note": "The ACL passes only if role AND condition AND script all pass.", "states": {"ACL engine": "active"}},
+          {"step": 4, "note": "With default-deny, access is read only because an ACL granted it.", "states": {"Table": "active"}},
+          {"step": 5, "note": "The record is returned; field ACLs may still hide some fields.", "states": {"User": "done"}}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "A write ACL with a condition and script",
+        "code": {
+          "lang": "js",
+          "text": "// Field-level write ACL on incident.priority\n// Required role: itil\n// Condition: State is not Closed\n// Script (must set answer = true to grant):\nanswer = false;\nif (current.state != IncidentState.CLOSED) {\n  // only allow if the caller also owns the assignment group\n  answer = gs.getUser().isMemberOf(current.assignment_group.name);\n}"
+        },
+        "explanation": "All three parts (itil role, open-state condition, and the script returning answer=true) must pass for the write to be allowed; otherwise default-deny blocks it."
+      }
+    ],
+    "takeaways": [
+      "ServiceNow is default-deny: without a granting ACL, the operation is blocked.",
+      "A matching ACL grants access only when its roles, condition, and script all pass.",
+      "Assign roles through groups for scalable administration.",
+      "Use elevate to security_admin for high-risk security changes, even as admin."
+    ],
+    "pitfalls": [
+      "Forgetting that field-level ACLs apply on top of table-level ACLs.",
+      "Expecting admin to automatically grant security_admin-only actions."
+    ]
+  },
+  {
+    "id": "import-sets-and-transform-maps",
+    "section": "Platform Services",
+    "emoji": "\ud83d\udce5",
+    "title": "Import Sets & Transform Maps",
+    "summary": "Load external data into a staging import set, then map and coalesce it into a target table as an upsert.",
+    "concepts": [
+      {
+        "h": "Data source and staging",
+        "p": "A Data Source defines where external data comes from, such as a CSV or Excel file, a JDBC database connection, or a REST feed. Loading the data first writes rows into an Import Set staging table rather than directly into production tables. Staging lets you inspect and transform raw data safely before it touches real records.",
+        "analogy": "Like a loading dock where goods are checked before entering the store."
+      },
+      {
+        "h": "Transform Map",
+        "p": "A Transform Map defines how each source column maps to a field on the target table, for example mapping a CSV 'ticket_title' column to the incident 'short_description' field. Field maps can be simple one-to-one mappings or use scripts for derived values. One import set table can feed multiple transform maps to populate several targets.",
+        "analogy": "A translation key that says which source word means which target word."
+      },
+      {
+        "h": "Coalesce makes it an upsert",
+        "p": "A Coalesce field marks one or more fields used to match an incoming row against an existing target record. If a match is found the record is updated; if not, a new record is inserted. This upsert behavior prevents duplicates when the same data is imported repeatedly.",
+        "analogy": "A matching fingerprint: same person gets updated, new person gets added."
+      },
+      {
+        "h": "Scheduled imports",
+        "p": "A Scheduled Import runs a data source load and transform on a recurring schedule, such as nightly, without manual steps. This automates keeping ServiceNow in sync with an external system of record. Combined with coalesce, repeated runs safely refresh existing records instead of duplicating them."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "Import Set to target table",
+        "kind": "diagram",
+        "diagram": {
+          "viewBox": [700, 160],
+          "nodes": [
+            {"id": "src", "x": 80, "y": 80, "label": "Data source (CSV/JDBC)", "shape": "box", "w": 160, "h": 40},
+            {"id": "imp", "x": 320, "y": 80, "label": "Import Set table (staging)", "shape": "box", "w": 180, "h": 40},
+            {"id": "map", "x": 560, "y": 40, "label": "Transform Map", "shape": "box", "w": 150, "h": 40},
+            {"id": "tgt", "x": 560, "y": 120, "label": "Target table (e.g. incident)", "shape": "box", "w": 200, "h": 40}
+          ],
+          "edges": [
+            {"from": "src", "to": "imp", "directed": true, "label": "load"},
+            {"from": "imp", "to": "map", "directed": true, "label": "transform"},
+            {"from": "map", "to": "tgt", "directed": true, "label": "coalesce + insert/update"}
+          ]
+        },
+        "frames": [
+          {"note": "Raw data loads into a staging import set table.", "states": {"src": "current", "imp": "active"}},
+          {"note": "A transform map maps source fields to target fields.", "states": {"map": "active"}},
+          {"note": "Coalesce decides insert vs update, then writes to the real table.", "states": {"tgt": "done"}}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "onBefore transform script",
+        "code": {
+          "lang": "js",
+          "text": "// Runs for each source row before it is written to the target.\n(function transformRow(source, target, map, log, isUpdate) {\n  // Normalize incoming priority text to a value\n  var p = ('' + source.u_priority).toLowerCase();\n  if (p == 'high') target.priority = 1;\n  else if (p == 'medium') target.priority = 2;\n  else target.priority = 3;\n\n  // Skip rows with no external id (used as coalesce field)\n  if (!source.u_external_id) {\n    ignore = true; // do not insert/update this row\n  }\n})(source, target, map, log, action === 'update');"
+        },
+        "explanation": "The onBefore script cleans and derives field values per row and can set ignore=true to drop bad rows before coalesce decides insert versus update."
+      }
+    ],
+    "takeaways": [
+      "Data lands in a staging import set table before reaching real tables.",
+      "Transform maps define source-column to target-field mappings.",
+      "Coalesce fields turn the load into an upsert and prevent duplicates.",
+      "Scheduled imports automate recurring, safe syncs."
+    ],
+    "pitfalls": [
+      "No coalesce field means every run inserts duplicate records.",
+      "Transforming directly into production without reviewing staged data."
+    ]
+  },
+  {
+    "id": "rest-integrations",
+    "section": "Platform Services",
+    "emoji": "\ud83d\udd0c",
+    "title": "REST Integrations",
+    "summary": "Connect ServiceNow with other systems using inbound Table/Scripted REST APIs and outbound REST Messages.",
+    "concepts": [
+      {
+        "h": "Inbound REST",
+        "p": "Inbound integration lets external systems read and write ServiceNow data. The REST Table API exposes standard CRUD on any table, for example GET /api/now/table/incident, while Scripted REST APIs let you define custom endpoints with your own logic and response format. Inbound calls still pass through ACLs, so security is enforced on every request.",
+        "analogy": "A front desk: a standard counter (Table API) or a custom window (Scripted REST)."
+      },
+      {
+        "h": "Outbound REST",
+        "p": "Outbound integration lets ServiceNow call another system's API. The sn_ws.RESTMessageV2 scripting object builds a request with an endpoint, HTTP method, headers, and body, then executes it and reads the response. REST Message records can store reusable endpoint and credential configuration used by scripts.",
+        "analogy": "ServiceNow picking up the phone to call another service."
+      },
+      {
+        "h": "IntegrationHub and spokes",
+        "p": "IntegrationHub provides low-code integration actions that run inside Flow Designer, so you can call external systems without writing REST scripts. A spoke is a packaged set of actions for a specific product, such as Slack or Microsoft Teams. This lets process authors build integrations visually.",
+        "analogy": "Pre-built adapters you snap into a flow instead of wiring by hand."
+      },
+      {
+        "h": "Web services and MID Server",
+        "p": "Beyond REST, ServiceNow also supports SOAP web services for older systems. A MID Server is a lightweight Java application that runs inside a customer's network and relays traffic, allowing the cloud instance to reach on-premises systems that are not exposed to the internet. It is commonly used for discovery, orchestration, and on-prem integrations.",
+        "analogy": "A trusted courier inside the building that the outside office can send errands to."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "Outbound REST call from ServiceNow",
+        "kind": "sequence",
+        "actors": ["Business Rule", "RESTMessageV2", "External API", "Table"],
+        "messages": [
+          {"from": "Business Rule", "to": "RESTMessageV2", "label": "Build request (endpoint, method, body)"},
+          {"from": "RESTMessageV2", "to": "External API", "label": "GET /v1/users"},
+          {"from": "External API", "to": "RESTMessageV2", "label": "200 OK + JSON"},
+          {"from": "RESTMessageV2", "to": "Business Rule", "label": "Response body + status"},
+          {"from": "Business Rule", "to": "Table", "label": "Store parsed result"}
+        ],
+        "frames": [
+          {"step": 1, "note": "Server-side script builds the outbound request.", "states": {"Business Rule": "current"}},
+          {"step": 2, "note": "RESTMessageV2 sends the HTTP call to the external API.", "states": {"RESTMessageV2": "active"}},
+          {"step": 3, "note": "The external system returns JSON with a status code.", "states": {"External API": "active"}},
+          {"step": 4, "note": "The script reads the response body and status.", "states": {"RESTMessageV2": "done"}},
+          {"step": 5, "note": "Parsed data is written back to a ServiceNow table.", "states": {"Table": "done"}}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Outbound REST with RESTMessageV2",
+        "code": {
+          "lang": "js",
+          "text": "var r = new sn_ws.RESTMessageV2();\nr.setEndpoint('https://api.example.com/v1/users');\nr.setHttpMethod('GET');\nvar resp = r.execute();\ngs.info(resp.getBody());"
+        },
+        "explanation": "A server-side script sets the endpoint and method, executes the call, and logs the JSON response body returned by the external API."
+      }
+    ],
+    "takeaways": [
+      "Inbound: Table API for standard CRUD, Scripted REST for custom endpoints.",
+      "Outbound: sn_ws.RESTMessageV2 calls external APIs from scripts.",
+      "IntegrationHub spokes give low-code integrations in Flow Designer.",
+      "A MID Server bridges the cloud instance to on-premises systems."
+    ],
+    "pitfalls": [
+      "Assuming inbound REST bypasses ACLs; it does not.",
+      "Hardcoding credentials in scripts instead of using connection records."
+    ]
+  }
+]

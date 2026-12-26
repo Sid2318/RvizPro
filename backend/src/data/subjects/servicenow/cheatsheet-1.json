@@ -1,0 +1,91 @@
+{
+ "sections": [
+  {
+   "title": "Platform basics",
+   "items": [
+    ["Now Platform", "Single cloud PaaS; all apps share one data model + DB"],
+    ["Instance", "Dedicated per customer (not multi-tenant); sub-prod + prod"],
+    ["Releases", "Alphabetical, half-yearly: ...Utah, Vancouver, Washington DC, Xanadu, Yokohama, Zurich"],
+    ["Update Set", "Packages customizations to move between instances"],
+    ["App Navigator", "Left filter menu to find apps/modules"]
+   ]
+  },
+  {
+   "title": "Data model",
+   "items": [
+    ["Table / record / field", "Table = entity, record = row, field = column"],
+    ["sys_id", "Unique 32-char id on every record"],
+    ["Reference field", "Stores another record's sys_id; enables dot-walking"],
+    ["Task [task]", "Base table extended by incident, problem, change, sc_request"],
+    ["Inheritance", "Child table inherits parent fields; querying parent returns children"]
+   ]
+  },
+  {
+   "title": "GlideRecord (server)",
+   "items": [
+    ["Create", "var gr = new GlideRecord('incident');"],
+    ["Filter", "gr.addQuery('active', true); gr.addEncodedQuery('...');"],
+    ["Run + loop", "gr.query(); while (gr.next()) { ... }"],
+    ["By sys_id", "gr.get(sys_id)"],
+    ["Write", "gr.initialize(); gr.insert(); gr.update(); gr.deleteRecord();"],
+    ["Values", "gr.getValue('field') vs gr.getDisplayValue('field')"],
+    ["Counts", "GlideAggregate for sum/count, not a next() loop"]
+   ]
+  },
+  {
+   "title": "ITSM & CMDB",
+   "items": [
+    ["Incident", "Restore service fast; New -> In Progress -> On Hold -> Resolved -> Closed"],
+    ["Priority", "Impact x Urgency (High+High = P1 Critical)"],
+    ["Change types", "Standard (pre-approved), Normal (CAB), Emergency (urgent)"],
+    ["Problem", "Root cause of recurring incidents; Known Error + workaround"],
+    ["CMDB / CI", "Config items extend cmdb_ci; relationships = dependency map"]
+   ]
+  },
+  {
+   "title": "Scripting",
+   "items": [
+    ["Business Rule", "Server-side on DB ops; before / after / async / display"],
+    ["current / previous", "GlideRecord objects inside a Business Rule"],
+    ["Client Script", "Browser; onLoad / onChange / onSubmit / onCellEdit"],
+    ["g_form (GlideForm)", "setValue, getValue, setMandatory, setVisible, addErrorMessage"],
+    ["UI Policy", "No-code mandatory/visible/read-only by condition"],
+    ["Script Include", "Reusable server class; extend AbstractAjaxProcessor for client calls"],
+    ["GlideAjax", "Client calls a Script Include asynchronously"],
+    ["Flow Designer", "Low-code trigger + actions; replaced legacy Workflow"]
+   ]
+  },
+  {
+   "title": "Security & integration",
+   "items": [
+    ["ACL", "role AND condition AND script must pass; default-deny"],
+    ["Roles / Groups", "Roles grant access; usually assigned via Groups"],
+    ["Import Set", "Staging table for incoming data"],
+    ["Transform Map", "Maps source -> target fields; coalesce = upsert"],
+    ["Outbound REST", "sn_ws.RESTMessageV2 (setEndpoint / setHttpMethod / execute)"],
+    ["Inbound REST", "Table API + Scripted REST APIs (ACLs enforced)"],
+    ["MID Server", "On-prem agent for Discovery and internal integrations"]
+   ]
+  }
+ ],
+ "extra": [
+  {
+   "title": "Client vs server",
+   "rows": [
+    ["Client Script / UI Policy / g_form", "Runs in browser, on form events"],
+    ["Business Rule / Script Include / GlideRecord", "Runs on server, on DB ops"],
+    ["GlideAjax", "Bridge: client calls server Script Include"]
+   ]
+  },
+  {
+   "title": "Priority matrix (Impact x Urgency)",
+   "rows": [
+    ["High + High", "1 - Critical"],
+    ["High + Medium / Medium + High", "2 - High"],
+    ["Medium + Medium", "3 - Moderate"],
+    ["Low + Medium / Medium + Low", "4 - Low"],
+    ["Low + Low", "5 - Planning"]
+   ]
+  }
+ ]
+}

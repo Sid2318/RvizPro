@@ -1,0 +1,287 @@
+[
+ {
+  "id": "business-rules",
+  "section": "Scripting & Automation",
+  "emoji": "\u2699\ufe0f",
+  "title": "Business Rules",
+  "summary": "Server-side scripts that run when records are inserted, updated, deleted, or queried.",
+  "concepts": [
+   {
+    "h": "What is a Business Rule?",
+    "p": "A Business Rule is a server-side JavaScript that ServiceNow runs automatically during a database operation on a table. It is not tied to the form or the browser, so it fires no matter how the record changes: from the UI, an import, a web service, or another script. This makes it the right place to enforce data integrity and server logic.",
+    "analogy": "Like a trigger in a SQL database: it watches a table and runs code around every write."
+   },
+   {
+    "h": "When it runs: timing",
+    "p": "The 'When' field controls timing. 'before' runs before the write so you can change current and have it saved in the same operation. 'after' runs once the record is written, for side effects like updating related records. 'async' schedules the work to run later so the user is not kept waiting, and 'display' runs when the form loads to pass data to the client via g_scratchpad."
+   },
+   {
+    "h": "current and previous",
+    "p": "Inside the rule, current is a GlideRecord of the row being saved, with the new values. previous holds the values as they were before this change, so current.priority != previous.priority tells you the field actually changed. On an insert, previous fields are empty.",
+    "analogy": "current is the new draft of the document; previous is the last saved copy you diff against."
+   },
+   {
+    "h": "When and Where to limit it",
+    "p": "A Condition field (and the table/operation checkboxes) decide whether the script runs at all, so cheap filtering happens before your code. Keep Business Rules narrow: broad rules that run on every update can slow the instance and cause hard-to-trace side effects."
+   }
+  ],
+  "visuals": [
+   {
+    "title": "How a Business Rule runs",
+    "kind": "sequence",
+    "actors": ["User", "Form", "Server", "Database"],
+    "messages": [
+     {"from": "User", "to": "Form", "label": "Save record"},
+     {"from": "Form", "to": "Server", "label": "Submit"},
+     {"from": "Server", "to": "Server", "label": "before Business Rule (change current)"},
+     {"from": "Server", "to": "Database", "label": "INSERT / UPDATE"},
+     {"from": "Server", "to": "Server", "label": "after Business Rule"},
+     {"from": "Server", "to": "Form", "label": "Reload record"}
+    ],
+    "frames": [
+     {"step": 1, "note": "The user saves the form.", "states": {"User": "current"}},
+     {"step": 2, "note": "The browser submits to the server.", "states": {"Form": "active"}},
+     {"step": 3, "note": "A 'before' business rule can modify current before the write.", "states": {"Server": "active"}},
+     {"step": 4, "note": "The record is written to the database.", "states": {"Database": "new"}},
+     {"step": 5, "note": "An 'after' business rule runs post-write (e.g. notify).", "states": {"Server": "active"}},
+     {"step": 6, "note": "The saved record is returned to the form.", "states": {"Form": "done"}}
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "title": "before rule: auto-escalate critical incidents",
+    "code": {
+     "lang": "js",
+     "text": "(function executeRule(current, previous) {\n  // Only act when priority was just changed to 1 (Critical)\n  if (current.priority == 1 && previous.priority != 1) {\n    current.urgency = 1;\n    current.work_notes = 'Auto-escalated: critical priority set.';\n    gs.addInfoMessage('Incident escalated to critical.');\n  }\n})(current, previous);"
+    },
+    "explanation": "A 'before' rule edits current directly, so the urgency and work note are saved in the same write without a second update."
+   }
+  ],
+  "takeaways": [
+   "Business Rules are server-side and fire on database operations, not just form saves.",
+   "Use 'before' to change current, 'after' for side effects, 'async' to avoid blocking the user.",
+   "Compare current vs previous to detect what actually changed.",
+   "Always set a Condition so the rule runs only when needed."
+  ],
+  "pitfalls": [
+   "Calling current.update() inside a 'before' rule causes a recursive save; just set fields instead.",
+   "Broad rules with no condition run on every write and can slow the whole instance."
+  ]
+ },
+ {
+  "id": "client-scripts-and-ui-policies",
+  "section": "Scripting & Automation",
+  "emoji": "\ud83d\udda5\ufe0f",
+  "title": "Client Scripts & UI Policies",
+  "summary": "Browser-side logic that reacts to form events and shapes fields as the user types.",
+  "concepts": [
+   {
+    "h": "Client Scripts run in the browser",
+    "p": "A Client Script is JavaScript that runs in the user's browser on form events: onLoad when the form opens, onChange when a specific field value changes, onSubmit just before the form is saved, and onCellEdit for inline list edits. Because it runs on the client, it reacts instantly without a round trip to the server.",
+    "analogy": "Like front-end form validation on a website: it responds to keystrokes before anything is sent."
+   },
+   {
+    "h": "The g_form (GlideForm) API",
+    "p": "Client Scripts use the g_form object to read and change the form. Common calls are g_form.getValue('field') and g_form.setValue('field', value), g_form.setMandatory, g_form.setVisible, and g_form.addErrorMessage to warn the user. These manipulate what is on screen, not the database."
+   },
+   {
+    "h": "UI Policies: the no-code option",
+    "p": "A UI Policy makes a field mandatory, visible, or read-only based on a condition, with no scripting. If you only need to show or require a field when another field has a certain value, a UI Policy is simpler and easier to maintain than a Client Script.",
+    "analogy": "Like conditional formatting in a spreadsheet: set a rule, no macro needed."
+   },
+   {
+    "h": "Client vs server",
+    "p": "Client code (Client Scripts, UI Policies) shapes the form the user sees and can be bypassed, so it is for user experience, not security. Server code (Business Rules) enforces the real rules on write. For heavy data lookups from the client, use GlideAjax rather than slow synchronous server calls."
+   }
+  ],
+  "visuals": [
+   {
+    "title": "An onChange Client Script",
+    "kind": "sequence",
+    "actors": ["User", "Browser", "ClientScript", "Form"],
+    "messages": [
+     {"from": "User", "to": "Browser", "label": "Change 'category' field"},
+     {"from": "Browser", "to": "ClientScript", "label": "Fire onChange(newValue)"},
+     {"from": "ClientScript", "to": "ClientScript", "label": "Check if newValue == 'hardware'"},
+     {"from": "ClientScript", "to": "Form", "label": "g_form.setMandatory('asset', true)"},
+     {"from": "Form", "to": "User", "label": "Show field as required"}
+    ],
+    "frames": [
+     {"step": 1, "note": "The user changes the category field on the form.", "states": {"User": "current"}},
+     {"step": 2, "note": "The browser fires the onChange script for that field.", "states": {"Browser": "active"}},
+     {"step": 3, "note": "The script inspects the new value.", "states": {"ClientScript": "active"}},
+     {"step": 4, "note": "It uses g_form to make the asset field mandatory.", "states": {"Form": "new"}},
+     {"step": 5, "note": "The user instantly sees the field marked required.", "states": {"User": "done"}}
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "title": "onChange: require an asset when category is hardware",
+    "code": {
+     "lang": "js",
+     "text": "function onChange(control, oldValue, newValue, isLoading, isTemplate) {\n  // Skip when the form is just loading, not a real user edit\n  if (isLoading || newValue === '') {\n    return;\n  }\n  if (newValue == 'hardware') {\n    g_form.setMandatory('asset', true);\n    g_form.setVisible('asset', true);\n  } else {\n    g_form.setMandatory('asset', false);\n    g_form.addInfoMessage('Asset not required for this category.');\n  }\n}"
+    },
+    "explanation": "The isLoading guard stops the logic firing on page load; g_form then shapes the asset field in the browser without a save."
+   }
+  ],
+  "takeaways": [
+   "Client Scripts run in the browser on onLoad, onChange, onSubmit, and onCellEdit events.",
+   "Use the g_form API to read fields and set value, mandatory, or visibility.",
+   "Prefer a UI Policy when you only need conditional mandatory/visible/read-only behaviour.",
+   "Client logic is for UX; real enforcement belongs in server-side Business Rules."
+  ],
+  "pitfalls": [
+   "Forgetting the isLoading check makes onChange scripts fire during page load.",
+   "Trusting client validation for security: it can be bypassed, so enforce on the server too."
+  ]
+ },
+ {
+  "id": "script-includes-and-glideajax",
+  "section": "Scripting & Automation",
+  "emoji": "\ud83d\udd01",
+  "title": "Script Includes & GlideAjax",
+  "summary": "Reusable server-side code, and how a client script calls it asynchronously.",
+  "concepts": [
+   {
+    "h": "Script Includes: reusable server code",
+    "p": "A Script Include is a server-side JavaScript class or function you define once and reuse from Business Rules, other Script Includes, scheduled jobs, and the client. It keeps logic in one place instead of being copied across many rules.",
+    "analogy": "Like a shared utility library or module you import wherever you need it."
+   },
+   {
+    "h": "Classless vs AbstractAjaxProcessor",
+    "p": "An on-demand (classless) Script Include is a simple function for server-only reuse. To let the client call it, you write a class that extends AbstractAjaxProcessor; each callable method reads parameters with this.getParameter('sysparm_x') and returns a value. The 'Client callable' flag must be checked."
+   },
+   {
+    "h": "GlideAjax: client calls server",
+    "p": "GlideAjax lets a Client Script call a client-callable Script Include and get data back without reloading the form. You set the Script Include name and method, add parameters, then call getXMLAnswer with a callback. It is asynchronous, so the browser stays responsive while it waits.",
+    "analogy": "Like an AJAX fetch() to a backend API endpoint, but to a Script Include."
+   },
+   {
+    "h": "Why asynchronous matters",
+    "p": "Because GlideAjax is async, the user keeps working while the server responds and your callback fires when data arrives. Avoid the older synchronous getXMLWait, which freezes the browser until the server replies and makes the form feel slow."
+   }
+  ],
+  "visuals": [
+   {
+    "title": "A GlideAjax round trip",
+    "kind": "sequence",
+    "actors": ["ClientScript", "GlideAjax", "ScriptInclude", "Database"],
+    "messages": [
+     {"from": "ClientScript", "to": "GlideAjax", "label": "addParam + getXMLAnswer(callback)"},
+     {"from": "GlideAjax", "to": "ScriptInclude", "label": "Call method on server"},
+     {"from": "ScriptInclude", "to": "Database", "label": "Query records"},
+     {"from": "Database", "to": "ScriptInclude", "label": "Return rows"},
+     {"from": "ScriptInclude", "to": "GlideAjax", "label": "Return answer"},
+     {"from": "GlideAjax", "to": "ClientScript", "label": "Callback runs with answer"}
+    ],
+    "frames": [
+     {"step": 1, "note": "The client script fires a GlideAjax call with parameters.", "states": {"ClientScript": "current"}},
+     {"step": 2, "note": "GlideAjax invokes the named Script Include method on the server.", "states": {"GlideAjax": "active"}},
+     {"step": 3, "note": "The Script Include queries the database.", "states": {"ScriptInclude": "active"}},
+     {"step": 4, "note": "The database returns matching rows.", "states": {"Database": "new"}},
+     {"step": 5, "note": "The Script Include returns its answer to GlideAjax.", "states": {"ScriptInclude": "done"}},
+     {"step": 6, "note": "The callback runs in the browser with the answer, no reload.", "states": {"ClientScript": "done"}}
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "title": "GlideAjax client call plus the server Script Include",
+    "code": {
+     "lang": "js",
+     "text": "// --- CLIENT SCRIPT (browser) ---\nfunction onChange(control, oldValue, newValue, isLoading) {\n  if (isLoading || newValue === '') {\n    return;\n  }\n  var ga = new GlideAjax('UserUtils');\n  ga.addParam('sysparm_name', 'getManager');\n  ga.addParam('sysparm_user', newValue);\n  ga.getXMLAnswer(function(answer) {\n    g_form.setValue('manager', answer);\n  });\n}\n\n// --- SCRIPT INCLUDE (server, client callable) ---\nvar UserUtils = Class.create();\nUserUtils.prototype = Object.extendsObject(AbstractAjaxProcessor, {\n  getManager: function() {\n    var userId = this.getParameter('sysparm_user');\n    var gr = new GlideRecord('sys_user');\n    if (gr.get(userId)) {\n      return gr.getValue('manager');\n    }\n    return '';\n  },\n  type: 'UserUtils'\n});"
+    },
+    "explanation": "The client builds a GlideAjax call to UserUtils.getManager; the server method reads the param, queries sys_user, and returns the manager, which the async callback drops into the form."
+   }
+  ],
+  "takeaways": [
+   "Script Includes hold reusable server-side logic callable from many places.",
+   "Extend AbstractAjaxProcessor and check 'Client callable' to expose a method to the client.",
+   "GlideAjax lets a client script fetch server data asynchronously, with no form reload.",
+   "Use classless Script Includes for pure server reuse where no client call is needed."
+  ],
+  "pitfalls": [
+   "Using getXMLWait freezes the browser; prefer the async getXMLAnswer with a callback.",
+   "Forgetting to mark the Script Include 'Client callable' makes the GlideAjax call fail silently."
+  ]
+ },
+ {
+  "id": "flow-designer",
+  "section": "Scripting & Automation",
+  "emoji": "\ud83e\udded",
+  "title": "Flow Designer",
+  "summary": "Low-code automation of triggers and actions that replaced the legacy Workflow editor.",
+  "concepts": [
+   {
+    "h": "What Flow Designer is",
+    "p": "Flow Designer is a low-code tool for building automation visually, and it is the modern replacement for the legacy Workflow editor. A Flow is made of a Trigger plus a sequence of Actions, so admins and process owners can automate work without writing much code.",
+    "analogy": "Like a no-code automation builder (Zapier-style): 'when this happens, do these steps'."
+   },
+   {
+    "h": "Triggers",
+    "p": "A Trigger decides when the Flow starts: a record being created or updated on a table, a scheduled time, an inbound email, or a service catalog request. Each Flow has one trigger, which produces the starting data the rest of the Flow works with."
+   },
+   {
+    "h": "Actions and data pills",
+    "p": "Actions are the steps the Flow runs: update a record, ask for approval, send a notification, or call a subflow. Data pills are drag-and-drop references to outputs of the trigger and earlier steps, so step 3 can use data produced by step 1 without scripting.",
+    "analogy": "Data pills are like cell references in a spreadsheet, pointing to earlier results."
+   },
+   {
+    "h": "Subflows and IntegrationHub",
+    "p": "A subflow is a reusable Flow you call from other Flows, like a function. IntegrationHub spokes are prebuilt actions that talk to third-party systems such as Slack, Teams, or Jira, so Flows can automate across tools."
+   },
+   {
+    "h": "Flow vs Business Rule",
+    "p": "Use a Flow for multi-step, long-running, or human-in-the-loop processes such as approvals and notifications, where visibility and reuse matter. Use a Business Rule for lightweight, synchronous data enforcement that must run on every write. Flows are easier to maintain for process logic; Business Rules are better for tight data rules."
+   }
+  ],
+  "visuals": [
+   {
+    "title": "A simple approval Flow",
+    "kind": "diagram",
+    "diagram": {
+     "viewBox": [640, 160],
+     "nodes": [
+      {"id": "trigger", "label": "Trigger: record created", "shape": "box", "x": 20, "y": 60, "w": 150, "h": 48},
+      {"id": "action1", "label": "Action: Ask for approval", "shape": "box", "x": 210, "y": 60, "w": 150, "h": 48},
+      {"id": "action2", "label": "Action: Update record", "shape": "box", "x": 400, "y": 60, "w": 150, "h": 48},
+      {"id": "end", "label": "End", "shape": "box", "x": 580, "y": 60, "w": 50, "h": 48}
+     ],
+     "edges": [
+      {"from": "trigger", "to": "action1", "directed": true},
+      {"from": "action1", "to": "action2", "directed": true},
+      {"from": "action2", "to": "end", "directed": true}
+     ]
+    },
+    "frames": [
+     {"note": "A new record on the table fires the trigger.", "states": {"trigger": "current"}},
+     {"note": "The first action requests an approval.", "states": {"trigger": "done", "action1": "active"}},
+     {"note": "Once approved, the next action updates the record using data pills.", "states": {"action1": "done", "action2": "active"}},
+     {"note": "The Flow reaches its end.", "states": {"action2": "done", "end": "new"}}
+    ]
+   }
+  ],
+  "examples": [
+   {
+    "title": "A 'Run Script' step inside a Flow",
+    "code": {
+     "lang": "js",
+     "text": "// Flow Designer 'Run Script' action.\n// inputs.record is a data pill passed from the trigger.\n(function execute(inputs, outputs) {\n  var rec = inputs.record;\n  var days = gs.dateDiff(rec.opened_at, gs.nowDateTime(), true);\n  // Expose a value as an output pill for later steps\n  outputs.ageInDays = Math.floor(days / 86400);\n  outputs.isStale = outputs.ageInDays > 7;\n})(inputs, outputs);"
+    },
+    "explanation": "Most steps are no-code, but a Run Script action lets you compute values; inputs come from data pills and outputs become new pills later steps can reference."
+   }
+  ],
+  "takeaways": [
+   "Flow Designer is the low-code replacement for the legacy Workflow editor.",
+   "A Flow = one Trigger + a sequence of Actions, wired together with data pills.",
+   "Subflows add reuse; IntegrationHub spokes connect to third-party systems.",
+   "Use Flows for multi-step or approval processes; use Business Rules for synchronous data enforcement."
+  ],
+  "pitfalls": [
+   "Rebuilding simple field enforcement as a Flow when a Business Rule or UI Policy is simpler.",
+   "Overusing Run Script steps, which discards the maintainability benefit of low-code Flows."
+  ]
+ }
+]

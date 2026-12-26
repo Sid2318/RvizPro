@@ -1,0 +1,179 @@
+[
+  {
+    "id": "tables-fields-records",
+    "section": "Data Model",
+    "emoji": "\ud83d\uddc3\ufe0f",
+    "title": "Tables, Fields, and Records",
+    "summary": "Everything in ServiceNow lives in tables made of fields (columns) and records (rows), each with a unique sys_id.",
+    "concepts": [
+      {
+        "h": "The table is the unit of storage",
+        "p": "In ServiceNow almost everything is stored in a table. A record is a single row in that table and a field is a single column. When you open an incident, a user, or a CMDB item you are really looking at one row of its table rendered on a form.",
+        "analogy": "A table is a spreadsheet: columns are fields, rows are records."
+      },
+      {
+        "h": "Every record has a sys_id",
+        "p": "Each record is assigned a unique 32-character hexadecimal sys_id when it is created. This value never changes and is the primary key used everywhere to reference the record. Human-friendly values like an incident number are separate display fields, not the real key."
+      },
+      {
+        "h": "Common field types",
+        "p": "Fields are strongly typed. The everyday types are String, Reference (a pointer to a record in another table), Choice (a fixed dropdown list), True/False, Date/Time, and Journal (used for Work notes and Comments). Choosing the right type controls validation, storage, and how the field renders on the form."
+      },
+      {
+        "h": "System tables use the sys_ prefix",
+        "p": "Platform and metadata tables are prefixed with sys_, for example sys_user, sys_user_group, and sys_dictionary. The dictionary (sys_dictionary) is itself a table that describes every other table and field, so the data model is self-describing."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "Records and fields in the incident table",
+        "kind": "table",
+        "frames": [
+          {"note": "Each column is a field and each row is a record.", "tables": [{"name": "incident", "columns": ["number", "short_description", "priority", "active"], "rows": [["INC001", "Email down", "1", "true"], ["INC002", "Printer jam", "4", "true"], ["INC003", "VPN slow", "3", "false"]]}]},
+          {"note": "One record (one row) is the thing a form displays.", "tables": [{"name": "incident", "columns": ["number", "short_description", "priority", "active"], "rows": [["INC001", "Email down", "1", "true"], ["INC002", "Printer jam", "4", "true"], ["INC003", "VPN slow", "3", "false"]], "rowStates": {"0": "current"}}]},
+          {"note": "One field (one column) is a single typed value across records.", "tables": [{"name": "incident", "columns": ["number", "short_description", "priority", "active"], "rows": [["INC001", "Email down", "1", "true"], ["INC002", "Printer jam", "4", "true"], ["INC003", "VPN slow", "3", "false"]], "cellStates": {"0,2": "found", "1,2": "found", "2,2": "found"}}]}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Reading a field value vs its display value",
+        "code": {"lang": "js", "text": "var gr = new GlideRecord('incident');\nif (gr.get('number', 'INC001')) {\n  // raw stored value (e.g. a sys_id for a reference field)\n  gs.info(gr.getValue('assigned_to'));\n  // human-readable label for the same field\n  gs.info(gr.getDisplayValue('assigned_to'));\n  gs.info(gr.getValue('priority'));        // '1'\n  gs.info(gr.getDisplayValue('priority')); // '1 - Critical'\n}"},
+        "explanation": "getValue returns the stored value, while getDisplayValue returns the human-readable label resolved from choices or referenced records."
+      }
+    ],
+    "takeaways": [
+      "A record is a row, a field is a column, a table is the container.",
+      "Every record has a permanent 32-character sys_id that acts as its primary key.",
+      "Field types (String, Reference, Choice, True/False, Date/Time, Journal) drive validation and display.",
+      "System and metadata tables use the sys_ prefix; sys_dictionary describes the whole model."
+    ],
+    "pitfalls": [
+      "Do not treat the incident number as the primary key; the sys_id is.",
+      "getValue on a reference field returns a sys_id, not a readable name; use getDisplayValue for labels."
+    ]
+  },
+  {
+    "id": "table-inheritance",
+    "section": "Data Model",
+    "emoji": "\ud83c\udf33",
+    "title": "Table Inheritance and the Task Table",
+    "summary": "Child tables extend a parent, inheriting all its fields and adding their own, with Task [task] as the classic base.",
+    "concepts": [
+      {
+        "h": "Extension means inheritance",
+        "p": "A table can extend another table. When it does, the child inherits every field of the parent and can add fields of its own. This avoids redefining shared columns on every related table and keeps the model consistent.",
+        "analogy": "Like a subclass that inherits the attributes of its parent class and adds new ones."
+      },
+      {
+        "h": "Task [task] is the base table",
+        "p": "The Task [task] table is the classic parent in ServiceNow. It defines shared fields such as number, short_description, state, priority, and assigned_to. Incident, Problem, Change, and sc_request all extend Task, so they reuse those columns automatically."
+      },
+      {
+        "h": "The dictionary records the relationship",
+        "p": "Extension is defined in the data dictionary (sys_dictionary) via the table's 'extends' setting and the sys_db_object record. Inherited fields are owned by the parent, while fields added on the child belong only to the child and its descendants."
+      },
+      {
+        "h": "Querying the parent returns child records",
+        "p": "Because child records physically live in the extended hierarchy, a query against the parent table returns matching records from all child tables too. Running GlideRecord on 'task' can return Incident, Problem, and Change rows, each still knowing its own sys_class_name."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "Task table inheritance",
+        "kind": "diagram",
+        "diagram": {
+          "viewBox": [640, 320],
+          "nodes": [
+            {"id": "task", "x": 320, "y": 50, "label": "Task [task]", "sub": ["number", "short_description", "state", "priority"], "shape": "box", "w": 240, "h": 40},
+            {"id": "inc", "x": 140, "y": 230, "label": "Incident", "shape": "box", "w": 150, "h": 40},
+            {"id": "prb", "x": 320, "y": 230, "label": "Problem", "shape": "box", "w": 150, "h": 40},
+            {"id": "chg", "x": 500, "y": 230, "label": "Change", "shape": "box", "w": 150, "h": 40}
+          ],
+          "edges": [
+            {"from": "inc", "to": "task", "directed": true, "label": "extends"},
+            {"from": "prb", "to": "task", "directed": true, "label": "extends"},
+            {"from": "chg", "to": "task", "directed": true, "label": "extends"}
+          ]
+        },
+        "frames": [
+          {"note": "Task is the parent table with shared fields.", "states": {"task": "current"}},
+          {"note": "Incident extends Task and inherits its fields.", "states": {"inc": "active", "task": "visited"}},
+          {"note": "Problem also extends Task.", "states": {"prb": "active", "task": "visited"}},
+          {"note": "Change extends Task too, reusing the same columns.", "states": {"chg": "done", "task": "visited"}}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Querying the parent returns child records",
+        "code": {"lang": "js", "text": "var gr = new GlideRecord('task');\ngr.addQuery('active', true);\ngr.query();\nwhile (gr.next()) {\n  // sys_class_name tells you which child table the row really is\n  gs.info(gr.getValue('number') + ' is a ' + gr.getValue('sys_class_name'));\n}"},
+        "explanation": "Because Incident, Problem, and Change extend Task, querying task returns all of them; sys_class_name reveals each record's actual table."
+      }
+    ],
+    "takeaways": [
+      "Extending a table inherits all parent fields and lets the child add its own.",
+      "Task [task] is the base table for Incident, Problem, Change, and sc_request.",
+      "Inheritance is defined in the dictionary via the 'extends' setting.",
+      "Querying a parent table also returns records from its child tables."
+    ],
+    "pitfalls": [
+      "A query on the parent table may return more rows than expected because it includes child tables.",
+      "Use sys_class_name to tell which child table a record from the parent actually belongs to."
+    ]
+  },
+  {
+    "id": "gliderecord-crud",
+    "section": "Data Model",
+    "emoji": "\u2699\ufe0f",
+    "title": "GlideRecord CRUD",
+    "summary": "GlideRecord is the server-side API for creating, reading, updating, and deleting records with queries.",
+    "concepts": [
+      {
+        "h": "Reading records",
+        "p": "Start with new GlideRecord('table'), narrow results with addQuery or addEncodedQuery, call query(), then loop with next(). To fetch a single known row use get(sys_id) or get(field, value). Use setLimit(n) to cap how many records are returned.",
+        "analogy": "Like a SELECT ... WHERE in SQL expressed as chained method calls."
+      },
+      {
+        "h": "Creating records",
+        "p": "To insert a new record call initialize() on a fresh GlideRecord, set the fields with setValue or dot-walk assignment, then call insert(). The insert() method returns the sys_id of the newly created record."
+      },
+      {
+        "h": "Updating and deleting",
+        "p": "After querying and positioning on a record with next() or get(), change fields and call update() to save, which returns the record's sys_id. Call deleteRecord() to remove the current record, or deleteMultiple() on a filtered GlideRecord to remove every matching row."
+      },
+      {
+        "h": "getValue, dot-walking, and aggregates",
+        "p": "Use getValue('field') to read the raw stored value; dot-walking like gr.assigned_to.name follows a reference to read a field on the related record. For counts and sums without loading every row, use GlideAggregate with addAggregate('COUNT') instead of GlideRecord."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "Query: active incidents",
+        "kind": "table",
+        "frames": [
+          {"note": "Start with all incident records.", "tables": [{"name": "incident", "columns": ["number", "active", "priority"], "rows": [["INC001", "true", "1"], ["INC002", "false", "3"], ["INC003", "true", "2"]]}]},
+          {"note": "addQuery('active', true) keeps only active rows.", "tables": [{"name": "incident", "columns": ["number", "active", "priority"], "rows": [["INC001", "true", "1"], ["INC002", "false", "3"], ["INC003", "true", "2"]], "rowStates": {"0": "match", "1": "dim", "2": "match"}}]},
+          {"note": "next() walks the matching rows one by one.", "tables": [{"name": "incident", "columns": ["number", "active", "priority"], "rows": [["INC001", "true", "1"], ["INC002", "false", "3"], ["INC003", "true", "2"]], "rowStates": {"0": "current", "1": "dim", "2": "match"}}]}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Query matching incidents and update them",
+        "code": {"lang": "js", "text": "var gr = new GlideRecord('incident');\ngr.addQuery('active', true);\ngr.addQuery('priority', 1);\ngr.setLimit(100);\ngr.query();\nwhile (gr.next()) {\n  gs.info('Updating ' + gr.getValue('number'));\n  gr.setValue('work_notes', 'Auto-escalated by script');\n  gr.update();\n}\n\n// Create a brand new incident\nvar ni = new GlideRecord('incident');\nni.initialize();\nni.setValue('short_description', 'Created via GlideRecord');\nvar sysId = ni.insert();\ngs.info('New incident sys_id: ' + sysId);"},
+        "explanation": "The loop filters active priority-1 incidents and updates each, then a second GlideRecord initializes and inserts a new record, returning its sys_id."
+      }
+    ],
+    "takeaways": [
+      "Read pattern: new GlideRecord, addQuery/addEncodedQuery, query(), next() loop, or get() for one row.",
+      "Create with initialize() + insert(); modify with update(); remove with deleteRecord() or deleteMultiple().",
+      "Use setLimit to cap results and getValue or dot-walking to read fields.",
+      "Use GlideAggregate for counts and sums instead of looping with GlideRecord."
+    ],
+    "pitfalls": [
+      "Forgetting to call query() leaves next() with nothing to iterate.",
+      "Looping a GlideRecord just to count rows is slow; use GlideAggregate instead."
+    ]
+  }
+]

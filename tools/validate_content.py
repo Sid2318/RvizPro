@@ -2,7 +2,7 @@
 """Validate Study Material subject content.  Usage: python3 tools/validate_content.py <subject|all>"""
 import json, glob, os, sys
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'server', 'data', 'subjects')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'backend', 'src', 'data', 'subjects')
 STATES = set('active compare swap found done dim pivot window visited match mismatch error current new remove'.split())
 KINDS = {'array', 'grid', 'diagram', 'sequence', 'timeline', 'table', 'code'}
 LANGS = {'python', 'java', 'cpp', 'c', 'js', 'sql', 'bash', 'text'}
@@ -21,7 +21,7 @@ def check_states(w, st, valid_keys=None):
     if st is None: return
     if not isinstance(st, dict): return E(w, 'states must be an object')
     for k, v in st.items():
-        if v not in STATES: E(w, f'unknown state "{v}" (allowed: {sorted(STATES)})')
+        if not isinstance(v, str) or v not in STATES: E(w, f'unknown state "{v}" (allowed: {sorted(STATES)})')
         if valid_keys is not None and k not in valid_keys: E(w, f'state key "{k}" is not valid here')
 
 def check_frame_common(w, fr, vis):

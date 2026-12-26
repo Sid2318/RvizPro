@@ -1,0 +1,246 @@
+[
+  {
+    "id": "incident-management",
+    "section": "ITSM & CMDB",
+    "emoji": "\ud83d\udea8",
+    "title": "Incident Management",
+    "summary": "Restore normal service as fast as possible when something breaks.",
+    "concepts": [
+      {
+        "h": "What an incident is",
+        "p": "An incident is any unplanned interruption or reduction in quality of an IT service, such as email being down or a slow app. The goal of incident management is to restore service quickly, not to find root cause. A workaround that gets users working again is a valid resolution.",
+        "analogy": "Like a paramedic: stabilize the patient first, diagnose the disease later."
+      },
+      {
+        "h": "The lifecycle states",
+        "p": "An incident moves through New, In Progress, On Hold, Resolved, and Closed. New means logged but not yet worked. On Hold pauses the clock while waiting on the caller, a vendor, or a change. Resolved means a fix was applied, and Closed happens after the caller confirms or a timer expires."
+      },
+      {
+        "h": "Who is involved",
+        "p": "The caller is the person affected, the assignment group is the team that owns the queue, and the assignee is the individual working the ticket. Routing to the correct assignment group is the single biggest driver of fast resolution, which is why categorization matters so much."
+      },
+      {
+        "h": "Priority = Impact x Urgency",
+        "p": "Priority is not set by hand; it is calculated from Impact (how many people or how much business is affected) and Urgency (how quickly it must be fixed). ServiceNow uses a data lookup matrix so a High impact plus High urgency yields Priority 1 (Critical). This keeps prioritization consistent across agents.",
+        "analogy": "Impact is how big the fire is, urgency is how fast it is spreading."
+      },
+      {
+        "h": "Major incidents and SLAs",
+        "p": "A major incident is a high-impact outage that triggers a special bridge-call process with frequent communication to stakeholders. SLAs (with customers) and OLAs (between internal teams) attach timers to each incident; breaching an SLA target is a reportable event. Pausing an incident On Hold can stop the SLA clock depending on configuration."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "Incident lifecycle",
+        "kind": "diagram",
+        "diagram": {
+          "viewBox": [700, 200],
+          "nodes": [
+            {"id": "n", "x": 70, "y": 100, "label": "New", "shape": "box", "w": 90, "h": 40},
+            {"id": "p", "x": 230, "y": 100, "label": "In Progress", "shape": "box", "w": 110, "h": 40},
+            {"id": "h", "x": 400, "y": 100, "label": "On Hold", "shape": "box", "w": 100, "h": 40},
+            {"id": "r", "x": 550, "y": 100, "label": "Resolved", "shape": "box", "w": 100, "h": 40},
+            {"id": "c", "x": 660, "y": 100, "label": "Closed", "shape": "box", "w": 80, "h": 40}
+          ],
+          "edges": [
+            {"from": "n", "to": "p", "directed": true},
+            {"from": "p", "to": "h", "directed": true},
+            {"from": "h", "to": "p", "directed": true},
+            {"from": "p", "to": "r", "directed": true},
+            {"from": "r", "to": "c", "directed": true}
+          ]
+        },
+        "frames": [
+          {"note": "A new incident is logged by or for the caller.", "states": {"n": "current"}},
+          {"note": "An agent is assigned and starts working: In Progress.", "states": {"p": "active"}},
+          {"note": "Waiting on the caller or a vendor moves it On Hold and may pause the SLA clock.", "states": {"h": "active"}},
+          {"note": "Work resumes and the fix is applied: Resolved.", "states": {"p": "visited", "r": "active"}},
+          {"note": "After the caller confirms, the incident is Closed.", "states": {"c": "done"}}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Business rule: set priority from impact and urgency",
+        "code": {
+          "lang": "js",
+          "text": "// Before business rule on the incident table\n// Derive priority from impact (1=High,2=Medium,3=Low) and urgency\n(function executeRule(current, previous) {\n  var impact = parseInt(current.impact, 10);\n  var urgency = parseInt(current.urgency, 10);\n\n  // 3x3 lookup: lower number = higher priority\n  var matrix = {\n    '1,1': 1, '1,2': 2, '1,3': 3,\n    '2,1': 2, '2,2': 3, '2,3': 4,\n    '3,1': 3, '3,2': 4, '3,3': 5\n  };\n\n  var key = impact + ',' + urgency;\n  current.priority = matrix[key] || 5;\n})(current, previous);"
+        },
+        "explanation": "In production ServiceNow uses a Priority data lookup table instead of hardcoding, but this shows the same Impact x Urgency logic a business rule applies before the record is saved."
+      }
+    ],
+    "takeaways": [
+      "Incident management optimizes for speed of restoration, not root cause.",
+      "Priority is calculated from Impact x Urgency, keeping it consistent.",
+      "On Hold pauses work and can stop the SLA clock while you wait on others.",
+      "Correct assignment-group routing is the biggest lever on resolution time."
+    ],
+    "pitfalls": [
+      "Do not manually override priority to bypass the matrix; it breaks reporting.",
+      "Closing without caller confirmation can reopen churn and hurt CSAT."
+    ]
+  },
+  {
+    "id": "change-and-problem",
+    "section": "ITSM & CMDB",
+    "emoji": "\ud83d\udd04",
+    "title": "Change & Problem Management",
+    "summary": "Make changes safely and eliminate the root cause of recurring incidents.",
+    "concepts": [
+      {
+        "h": "Three types of change",
+        "p": "A Standard change is pre-approved and low risk (for example a routine password reset script) and skips the approval queue. A Normal change is anything non-trivial and must go through risk assessment and CAB approval. An Emergency change is urgent, often to fix an outage, and uses an expedited approval path.",
+        "analogy": "Standard is a green light, Normal waits at the committee, Emergency is a siren that clears the road."
+      },
+      {
+        "h": "The change lifecycle",
+        "p": "A Normal change flows New, Assess, Authorize, Scheduled/Implement, Review, then Closed. Assess gathers risk and impact, Authorize is where the CAB (Change Advisory Board) approves or rejects, and Review is the post-implementation check. Each gate exists to catch risky changes before they reach production."
+      },
+      {
+        "h": "The change calendar and CAB",
+        "p": "The change calendar visualizes scheduled changes to avoid collisions and protect blackout/freeze windows (like a retail code freeze before the holidays). The CAB reviews Normal and Emergency changes, weighs risk versus benefit, and may require a backout plan before authorizing."
+      },
+      {
+        "h": "Problem management",
+        "p": "A problem is the underlying cause of one or more incidents. While incident management restores service, problem management investigates why it broke so it never recurs. It is typically triggered when the same incident keeps happening, such as a server crashing every night.",
+        "analogy": "Incidents mop the floor; problem management fixes the leaking pipe."
+      },
+      {
+        "h": "Known Error and workarounds",
+        "p": "When root cause is found but a permanent fix is not yet deployed, the problem becomes a Known Error with a documented workaround stored in the Known Error Database (KEDB). Agents reuse that workaround to resolve matching incidents instantly. The permanent fix is usually delivered through a change request."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "Normal change lifecycle",
+        "kind": "diagram",
+        "diagram": {
+          "viewBox": [760, 200],
+          "nodes": [
+            {"id": "new", "x": 60, "y": 100, "label": "New", "shape": "box", "w": 80, "h": 40},
+            {"id": "ass", "x": 200, "y": 100, "label": "Assess", "shape": "box", "w": 100, "h": 40},
+            {"id": "aut", "x": 350, "y": 100, "label": "Authorize", "shape": "box", "w": 110, "h": 40},
+            {"id": "imp", "x": 510, "y": 100, "label": "Implement", "shape": "box", "w": 110, "h": 40},
+            {"id": "rev", "x": 650, "y": 100, "label": "Review", "shape": "box", "w": 90, "h": 40},
+            {"id": "cls", "x": 710, "y": 160, "label": "Closed", "shape": "box", "w": 90, "h": 36}
+          ],
+          "edges": [
+            {"from": "new", "to": "ass", "directed": true},
+            {"from": "ass", "to": "aut", "directed": true},
+            {"from": "aut", "to": "imp", "directed": true},
+            {"from": "imp", "to": "rev", "directed": true},
+            {"from": "rev", "to": "cls", "directed": true}
+          ]
+        },
+        "frames": [
+          {"note": "A Normal change is raised and starts in New.", "states": {"new": "current"}},
+          {"note": "Assess captures risk, impact, and a backout plan.", "states": {"ass": "active"}},
+          {"note": "The CAB authorizes (or rejects) the change.", "states": {"aut": "active"}},
+          {"note": "The change is implemented in its scheduled window.", "states": {"imp": "active"}},
+          {"note": "Post-implementation review confirms success.", "states": {"rev": "active"}},
+          {"note": "The change is Closed once reviewed.", "states": {"cls": "done"}}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Standard vs Normal vs Emergency",
+        "dryRun": [
+          {"step": "Standard", "state": "Pre-approved, low risk, no CAB; executes on its own schedule"},
+          {"step": "Normal", "state": "Full risk assessment, CAB approval required before implementing"},
+          {"step": "Emergency", "state": "Urgent fix, expedited approval, reviewed after the fact"},
+          {"step": "Problem link", "state": "A problem's permanent fix is usually delivered as a Normal change"}
+        ],
+        "explanation": "Choosing the right change type balances speed against control: more risk means more approval."
+      }
+    ],
+    "takeaways": [
+      "Standard = pre-approved, Normal = CAB-assessed, Emergency = expedited.",
+      "The change calendar prevents collisions and protects freeze windows.",
+      "Problem management kills recurring incidents at the root.",
+      "A Known Error pairs a root cause with a reusable workaround until the fix ships."
+    ],
+    "pitfalls": [
+      "Labeling risky work as Standard to skip CAB defeats the whole control.",
+      "Closing problems without a permanent fix just hides the recurring incidents."
+    ]
+  },
+  {
+    "id": "cmdb-and-cis",
+    "section": "ITSM & CMDB",
+    "emoji": "\ud83d\uddfa\ufe0f",
+    "title": "CMDB & Configuration Items",
+    "summary": "A single map of your IT assets and how they depend on each other.",
+    "concepts": [
+      {
+        "h": "What the CMDB is",
+        "p": "The Configuration Management Database (CMDB) is the central store of Configuration Items (CIs) that make up your IT environment. A CI can be a server, an application, a database, a network switch, or even a business service. It is the backbone that incidents, changes, and problems all reference.",
+        "analogy": "A single source of truth, like a city map showing every building and the roads between them."
+      },
+      {
+        "h": "CI classes extend cmdb_ci",
+        "p": "Every CI lives in a table that extends the base cmdb_ci table, giving it common fields plus class-specific ones. For example cmdb_ci_server holds servers and cmdb_ci_appl holds applications. This class hierarchy lets you query broadly (all CIs) or narrowly (only Linux servers)."
+      },
+      {
+        "h": "Relationships build the dependency map",
+        "p": "CIs are connected by typed relationships such as 'Runs on' and 'Depends on'. These relationships form a dependency map so you can see that a Business Service depends on an App that runs on a Server that uses a Database. The map is what makes impact analysis possible.",
+        "analogy": "Like a family tree, but for your infrastructure."
+      },
+      {
+        "h": "Discovery and Service Mapping",
+        "p": "Maintaining CIs by hand does not scale, so ServiceNow Discovery probes the network to find and update CIs automatically. Service Mapping goes further and builds top-down maps of the CIs behind a specific business service. Together they keep the CMDB accurate without manual data entry."
+      },
+      {
+        "h": "Why it matters: impact analysis",
+        "p": "Because incidents and changes link to CIs, you can answer 'what breaks if this server goes down?' before it happens. A change on a database can surface every dependent app and service, warning you of the blast radius. This turns the CMDB from a passive inventory into a decision tool."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "CI dependency map",
+        "kind": "diagram",
+        "diagram": {
+          "viewBox": [700, 260],
+          "nodes": [
+            {"id": "svc", "x": 90, "y": 60, "label": "Business Service", "shape": "box", "w": 150, "h": 40},
+            {"id": "app", "x": 90, "y": 150, "label": "App (cmdb_ci_appl)", "shape": "box", "w": 170, "h": 40},
+            {"id": "srv", "x": 380, "y": 150, "label": "Server (cmdb_ci_server)", "shape": "box", "w": 190, "h": 40},
+            {"id": "db", "x": 380, "y": 60, "label": "Database", "shape": "box", "w": 150, "h": 40}
+          ],
+          "edges": [
+            {"from": "svc", "to": "app", "directed": true},
+            {"from": "app", "to": "srv", "directed": true},
+            {"from": "app", "to": "db", "directed": true}
+          ]
+        },
+        "frames": [
+          {"note": "A business service is what users actually care about.", "states": {"svc": "current"}},
+          {"note": "It depends on an application CI.", "states": {"svc": "visited", "app": "active"}},
+          {"note": "The app runs on a server CI.", "states": {"srv": "active"}},
+          {"note": "The app also depends on a database CI.", "states": {"db": "active"}},
+          {"note": "If the server fails, impact analysis flags the app and service above it.", "states": {"srv": "error", "app": "found", "svc": "found"}}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Query active servers with GlideRecord",
+        "code": {
+          "lang": "js",
+          "text": "// Find all operational Linux servers in the CMDB\nvar gr = new GlideRecord('cmdb_ci_server');\ngr.addQuery('os', 'CONTAINS', 'Linux');\ngr.addQuery('install_status', 1); // 1 = Installed/operational\ngr.query();\n\nwhile (gr.next()) {\n  gs.info(gr.getValue('name') + ' -> ' + gr.getValue('ip_address'));\n}"
+        },
+        "explanation": "GlideRecord on cmdb_ci_server reads CIs from the class table; because it extends cmdb_ci, the same name and sys_id fields are available on every CI class."
+      }
+    ],
+    "takeaways": [
+      "The CMDB is the single source of truth for CIs and their relationships.",
+      "Every CI class extends cmdb_ci, enabling both broad and narrow queries.",
+      "Relationships form a dependency map that powers impact analysis.",
+      "Discovery and Service Mapping keep the CMDB accurate automatically."
+    ],
+    "pitfalls": [
+      "A stale CMDB gives false impact analysis and misleads change approvals.",
+      "Duplicate CIs fragment relationships and break dependency views."
+    ]
+  }
+]

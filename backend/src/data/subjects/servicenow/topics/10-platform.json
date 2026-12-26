@@ -1,0 +1,266 @@
+[
+  {
+    "id": "what-is-servicenow",
+    "section": "Platform Basics",
+    "emoji": "☁️",
+    "title": "What Is ServiceNow?",
+    "summary": "A cloud PaaS where many business apps share one data model and one database.",
+    "concepts": [
+      {
+        "h": "A cloud platform, not just one app",
+        "p": "ServiceNow is a cloud Platform as a Service (PaaS) known as the Now Platform. It is delivered over the internet, so there is no server software to install on your own machines. On top of the platform run many prebuilt apps such as ITSM, ITOM, HR Service Delivery, CSM, and SecOps.",
+        "analogy": "Like a phone's operating system that many different apps all run on top of."
+      },
+      {
+        "h": "One system of record",
+        "p": "All the apps share a single data model and a single database. Because an incident, a user, and an asset live in the same place, one app can reference data owned by another without copying it. This avoids the silos you get when every team buys a separate tool.",
+        "analogy": "Like a shared office filing cabinet that every department reads from instead of keeping private copies."
+      },
+      {
+        "h": "Low-code plus scripting",
+        "p": "Most work is done with low-code and no-code tools: forms, lists, workflows, and flow designer are configured by clicking, not coding. When you need custom logic you drop down to server-side and client-side JavaScript (Glide APIs). This lets both admins and developers build on the same platform.",
+        "analogy": "Like a spreadsheet where formulas cover most needs but macros are there when you need more."
+      },
+      {
+        "h": "Workflow automation",
+        "p": "The core value is automating multi-step processes: routing an approval, assigning a task, sending a notification, or updating a record when something changes. These workflows run on the platform's server, so they keep working even when no user is watching. This turns manual handoffs into repeatable, auditable flows.",
+        "analogy": "Like an assembly line that moves a request from station to station on its own."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "How the Now Platform is layered",
+        "kind": "diagram",
+        "diagram": {
+          "viewBox": [640, 320],
+          "nodes": [
+            {"id": "ui", "x": 320, "y": 40, "label": "Browser UI", "shape": "box", "w": 220, "h": 40},
+            {"id": "apps", "x": 320, "y": 120, "label": "Apps: ITSM / HR / CSM / SecOps", "shape": "box", "w": 300, "h": 40},
+            {"id": "plat", "x": 320, "y": 200, "label": "Now Platform services", "shape": "box", "w": 260, "h": 40},
+            {"id": "db", "x": 320, "y": 280, "label": "Single shared database", "shape": "box", "w": 240, "h": 40}
+          ],
+          "edges": [
+            {"from": "ui", "to": "apps", "directed": true},
+            {"from": "apps", "to": "plat", "directed": true},
+            {"from": "plat", "to": "db", "directed": true}
+          ]
+        },
+        "frames": [
+          {"note": "A user works in the browser UI.", "states": {"ui": "current"}},
+          {"note": "Apps like ITSM and HR run on the platform.", "states": {"apps": "active"}},
+          {"note": "Platform services handle the logic and automation.", "states": {"plat": "active"}},
+          {"note": "Every app stores its data in one shared database.", "states": {"db": "done"}}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "One platform, one query across shared data",
+        "code": {
+          "lang": "js",
+          "text": "// ServiceNow server script (Glide API)\n// The SAME scripting model works across every app on the platform.\nvar gr = new GlideRecord('incident');\ngr.addQuery('active', true);\ngr.query();\nwhile (gr.next()) {\n  // caller_id points at the sys_user record shared by all apps\n  gs.info(gr.number + ' opened by ' + gr.caller_id.name);\n}"
+        },
+        "explanation": "The incident app reads the user record (sys_user) that HR, CSM, and every other app also use, because they all sit on one data model."
+      }
+    ],
+    "takeaways": [
+      "ServiceNow is a cloud PaaS called the Now Platform.",
+      "Many apps (ITSM, ITOM, HR, CSM, SecOps) share one data model and database.",
+      "You build with low-code tools and drop to JavaScript when needed.",
+      "Its core strength is automating workflows that run on the server."
+    ],
+    "pitfalls": [
+      "Thinking ServiceNow is only an IT ticketing tool rather than a whole platform."
+    ]
+  },
+  {
+    "id": "instances-and-architecture",
+    "section": "Platform Basics",
+    "emoji": "🏗️",
+    "title": "Instances and Architecture",
+    "summary": "Each customer gets dedicated instances served by app and database nodes behind a load balancer.",
+    "concepts": [
+      {
+        "h": "Dedicated instances, not shared tenancy",
+        "p": "Each customer gets their own ServiceNow instances rather than sharing one multi-tenant pool. An instance is a complete, isolated copy of the platform with its own application logic and its own database. This gives strong data isolation and lets customers upgrade on their own schedule.",
+        "analogy": "Like renting a whole house instead of a single room in a shared flat."
+      },
+      {
+        "h": "Sub-production vs production",
+        "p": "Customers get several instances: a production instance that real users work in, plus sub-production instances like dev and test. You build and try changes in dev, validate them in test, then promote them to production. This keeps experiments away from live data.",
+        "analogy": "Like rehearsing a play backstage before performing it in front of the audience."
+      },
+      {
+        "h": "App nodes and database behind a load balancer",
+        "p": "Behind the scenes an instance runs on one or more application nodes (which execute the Java/Glide server code) and a database node that stores the data. A load balancer spreads incoming browser requests across the app nodes. Adding more app nodes lets an instance handle more users.",
+        "analogy": "Like several checkout tills sharing one stockroom, with a greeter sending shoppers to a free till."
+      },
+      {
+        "h": "Named half-yearly releases",
+        "p": "ServiceNow ships two major releases a year, named alphabetically after cities: for example Tokyo, Utah, Vancouver, Washington DC, Xanadu, Yokohama, then Zurich. Each release adds features and must eventually be applied to stay supported. Upgrades are applied per instance, usually to sub-production first.",
+        "analogy": "Like phone OS versions that arrive on a regular schedule and you install when ready."
+      },
+      {
+        "h": "Moving changes with Update Sets",
+        "p": "Configuration changes (new fields, business rules, forms) are captured in an Update Set on the dev instance. You export that set and commit it on the next instance to carry the exact changes forward. This gives a controlled, repeatable way to move work from dev to test to production.",
+        "analogy": "Like packing your edits into a labelled box and shipping it to the next office."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "Request flow through an instance",
+        "kind": "diagram",
+        "diagram": {
+          "viewBox": [640, 340],
+          "nodes": [
+            {"id": "browser", "x": 320, "y": 40, "label": "Browser", "shape": "box", "w": 200, "h": 40},
+            {"id": "lb", "x": 320, "y": 120, "label": "Load balancer", "shape": "box", "w": 220, "h": 40},
+            {"id": "app1", "x": 200, "y": 210, "label": "App node 1", "shape": "box", "w": 160, "h": 40},
+            {"id": "app2", "x": 440, "y": 210, "label": "App node 2", "shape": "box", "w": 160, "h": 40},
+            {"id": "db", "x": 320, "y": 300, "label": "Database node", "shape": "box", "w": 220, "h": 40}
+          ],
+          "edges": [
+            {"from": "browser", "to": "lb", "directed": true},
+            {"from": "lb", "to": "app1", "directed": true},
+            {"from": "lb", "to": "app2", "directed": true},
+            {"from": "app1", "to": "db", "directed": true},
+            {"from": "app2", "to": "db", "directed": true}
+          ]
+        },
+        "frames": [
+          {"note": "A user's browser sends a request.", "states": {"browser": "current"}},
+          {"note": "The load balancer picks a free app node.", "states": {"lb": "active"}},
+          {"note": "App nodes run the server logic in parallel.", "states": {"app1": "active", "app2": "active"}},
+          {"note": "All app nodes read and write one shared database.", "states": {"db": "done"}}
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Knowing which instance you are on",
+        "code": {
+          "lang": "js",
+          "text": "// ServiceNow server script\n// Useful before running risky changes: confirm you are NOT in production.\nvar instanceName = gs.getProperty('instance_name');\nvar isProd = gs.getProperty('glide.installation.type') === 'production';\ngs.info('Instance: ' + instanceName);\nif (isProd) {\n  gs.warn('This is PRODUCTION - import Update Sets carefully.');\n} else {\n  gs.info('Sub-production instance - safe for testing.');\n}"
+        },
+        "explanation": "Checking the instance name and type helps you avoid running test changes directly against production data."
+      }
+    ],
+    "takeaways": [
+      "Every customer gets dedicated, isolated instances (no shared tenancy).",
+      "Build in sub-production (dev/test), then promote to production.",
+      "App nodes run logic behind a load balancer; a database node holds the data.",
+      "Releases are named cities twice a year; Update Sets move changes between instances."
+    ],
+    "pitfalls": [
+      "Making config changes directly in production instead of dev.",
+      "Forgetting to capture changes in an Update Set, so they never move forward."
+    ]
+  },
+  {
+    "id": "ui-and-navigation",
+    "section": "Platform Basics",
+    "emoji": "🧭",
+    "title": "UI and Navigation",
+    "summary": "Find things with the Application Navigator, then work in lists and forms with filters and dot-walking.",
+    "concepts": [
+      {
+        "h": "Next Experience UI",
+        "p": "The modern ServiceNow interface is called Next Experience, built around the UI Builder and a unified navigation shell. It gives a consistent look across apps with a top bar and a collapsible side navigator. Most new instances open in this experience by default.",
+        "analogy": "Like a refreshed dashboard in a car: same engine, cleaner controls."
+      },
+      {
+        "h": "Application Navigator and filter navigator",
+        "p": "The left-hand Application Navigator lists every application and its modules. The filter navigator (the search box at the top of it) lets you type a few letters to jump straight to a module. This is the fastest way to reach any screen without clicking through menus.",
+        "analogy": "Like a search bar that jumps to any page instead of browsing a table of contents."
+      },
+      {
+        "h": "Lists vs forms",
+        "p": "A list view shows many records as rows, one per line, good for scanning and bulk work. A form view shows a single record with all its fields for detailed editing. You click a record in a list to open its form, and use the breadcrumbs at the top of a list to step back through applied filters.",
+        "analogy": "Like a contacts list versus opening one contact's full card."
+      },
+      {
+        "h": "Condition builder and breadcrumbs",
+        "p": "The condition builder lets you filter a list with field-operator-value rows joined by AND/OR, without writing a query. The resulting filter is shown as breadcrumbs across the top of the list. Clicking a breadcrumb removes that part of the filter, so you can widen or narrow results quickly.",
+        "analogy": "Like stacking filters on a shopping site and clicking a tag to remove it."
+      },
+      {
+        "h": "Dot-walking to related fields",
+        "p": "Many fields are references to other records (for example, an incident's Caller points to a user). Dot-walking lets you reach through that reference to show a field on the related record, such as the caller's department. It works in lists, filters, and scripts using a dot, like caller_id.department.",
+        "analogy": "Like following a link from one card to read a detail on the card it points to."
+      }
+    ],
+    "visuals": [
+      {
+        "title": "ServiceNow UI areas",
+        "kind": "table",
+        "frames": [
+          {
+            "note": "The Application Navigator lists apps and modules.",
+            "tables": [
+              {
+                "name": "UI areas",
+                "columns": ["Area", "Purpose"],
+                "rows": [
+                  ["Application Navigator", "Find apps and modules"],
+                  ["List view", "Scan many records as rows"],
+                  ["Form view", "Edit one record's fields"]
+                ],
+                "rowStates": {"0": "current"}
+              }
+            ]
+          },
+          {
+            "note": "Lists show many records and can be filtered.",
+            "tables": [
+              {
+                "name": "UI areas",
+                "columns": ["Area", "Purpose"],
+                "rows": [
+                  ["Application Navigator", "Find apps and modules"],
+                  ["List view", "Scan many records as rows"],
+                  ["Form view", "Edit one record's fields"]
+                ],
+                "rowStates": {"1": "active"}
+              }
+            ]
+          },
+          {
+            "note": "Forms show a single record in detail.",
+            "tables": [
+              {
+                "name": "UI areas",
+                "columns": ["Area", "Purpose"],
+                "rows": [
+                  ["Application Navigator", "Find apps and modules"],
+                  ["List view", "Scan many records as rows"],
+                  ["Form view", "Edit one record's fields"]
+                ],
+                "rowStates": {"2": "done"}
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "examples": [
+      {
+        "title": "Dot-walking in a script",
+        "code": {
+          "lang": "js",
+          "text": "// ServiceNow server script\n// Dot-walk from an incident through its caller reference to the\n// caller's department name - no second query needed.\nvar gr = new GlideRecord('incident');\ngr.addQuery('active', true);\ngr.query();\nwhile (gr.next()) {\n  var dept = gr.caller_id.department.name; // dot-walk across references\n  gs.info(gr.number + ' -> ' + dept);\n}"
+        },
+        "explanation": "caller_id points to a user, and that user points to a department; dot-walking reaches the department name directly, just like a dot-walked filter column in a list."
+      }
+    ],
+    "takeaways": [
+      "Next Experience is the modern unified UI shell.",
+      "Use the filter navigator to jump straight to any module.",
+      "Lists show many records; forms show one; breadcrumbs track filters.",
+      "Dot-walking reaches fields on related records in filters, lists, and scripts."
+    ],
+    "pitfalls": [
+      "Scrolling the navigator by hand instead of typing in the filter navigator.",
+      "Dot-walking across an empty reference field, which returns nothing."
+    ]
+  }
+]
