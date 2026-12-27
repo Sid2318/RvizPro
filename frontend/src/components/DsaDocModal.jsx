@@ -41,10 +41,16 @@ export default function DsaDocModal({ doc, onClose }) {
             <pre className="doc-diagram">{doc.diagram}</pre>
           </>)}
 
-          {doc.pseudo && (<>
+          {doc.code ? (<>
+            <h4>💻 Code
+              {doc.codeSrc && <a className="doc-src" href={doc.codeSrc} target="_blank" rel="noreferrer">↗ view on GitHub</a>}
+            </h4>
+            {doc.codeFile && <div className="doc-file">📄 {doc.codeFile}</div>}
+            <pre className="doc-code">{doc.code}</pre>
+          </>) : doc.pseudo ? (<>
             <h4>📝 Pseudocode</h4>
             <pre className="doc-pseudo">{doc.pseudo}</pre>
-          </>)}
+          </>) : null}
 
           {doc.steps && doc.steps.length > 0 && (<>
             <h4>🔸 How it works</h4>

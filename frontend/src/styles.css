@@ -203,11 +203,52 @@ h3 { margin: 0 0 .4rem; }
 .doc-chip-k { color:var(--muted); text-transform:uppercase; letter-spacing:.03em; font-size:.68rem; }
 .doc-chip-v { color:var(--th-ink); font-weight:700; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 .doc-idea { margin:.2rem 0 .3rem; color:var(--ink-2); line-height:1.5; }
-.doc-diagram, .doc-pseudo { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.8rem; line-height:1.45; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:.8rem 1rem; overflow-x:auto; white-space:pre; margin:.15rem 0 .2rem; }
+.doc-diagram, .doc-pseudo, .doc-code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.8rem; line-height:1.45; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:.8rem 1rem; overflow-x:auto; white-space:pre; margin:.15rem 0 .2rem; }
 .doc-diagram { border-left:3px solid var(--accent); color:var(--ink-2); }
 .doc-pseudo { border-left:3px solid var(--ok); color:var(--ink); }
+.doc-code { border-left:3px solid #f59e0b; color:var(--ink); tab-size:4; }
+.doc-src { float:right; font-size:.76rem; font-weight:600; color:var(--link); text-decoration:none; }
+.doc-src:hover { text-decoration:underline; }
+.doc-file { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.72rem; color:var(--muted); margin:0 0 .3rem; overflow-wrap:anywhere; }
 .doc-steps { margin:.25rem 0 .2rem; padding-left:1.2rem; }
 .doc-steps li { padding:.15rem 0; color:var(--ink-2); line-height:1.45; }
+
+/* ── DSA mind map — responsive ── */
+/* Tablet / small laptop: tighten the horizontal tree so more fits before scroll. */
+@media (max-width: 900px) {
+  .mm-scroll { padding:1rem .7rem; }
+  .mm-kids { margin-left:2rem; }
+  .mm-kids::before { left:-1rem; }
+  .mm-node-wrap.has-children::after, .mm-sub::before { width:1rem; left:-1rem; }
+  .mm-node-wrap.has-children::after { left:auto; right:-1rem; }
+  .mm-sec-title { max-width:12rem; }
+  .mm-cue-txt { max-width:16rem; }
+  .mm-leaf { max-width:18rem; }
+}
+
+/* Phone: drop the left→right tree and stack it as a vertical indented tree
+   (no horizontal scrolling, full-width tap targets, wrapping text). */
+@media (max-width: 640px) {
+  .mm-scroll { overflow-x:hidden; padding:.9rem .6rem 1.1rem; }
+  .mm, .mm-sub { flex-direction:column; align-items:stretch; min-width:0; }
+
+  /* indentation rail instead of centred spine + elbows */
+  .mm-kids { margin-left:.55rem; padding-left:.85rem; border-left:2px solid var(--line); gap:.4rem; }
+  .mm-sub .mm-kids { border-left-color:color-mix(in srgb, var(--bc) 40%, var(--line)); }
+  .mm-kids::before { display:none; }
+  .mm-node-wrap.has-children::after, .mm-sub::before { display:none; }
+
+  /* every node becomes a full-width, wrapping, comfortably tappable row */
+  .mm-node-wrap { width:100%; }
+  .mm-root { align-self:flex-start; flex-direction:row; align-items:center; gap:.45rem; padding:.7rem 1rem; }
+  .mm-root-emoji { font-size:1.3rem; }
+  .mm-root-sub { font-size:.6rem; }
+  .mm-section, .mm-cue, .mm-leaf { width:100%; max-width:none; white-space:normal; min-height:40px; }
+  .mm-sec-title, .mm-cue-txt, .mm-leaf-txt { max-width:none; white-space:normal; overflow:visible; }
+  .mm-cue { border-style:solid; }
+  .mm-section { justify-content:flex-start; }
+  .mm-count { margin-left:auto; }
+}
 
 /* Tools & Scale — responsive */
 @media (max-width: 680px) {

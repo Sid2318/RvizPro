@@ -14,7 +14,7 @@ export const DSA_PATTERNS = [
       { see: 'Count subarrays with sum = k (negatives allowed)', think: 'Prefix sum + hashmap', doc: 'Many range-sum queries', note: 'Store counts of each prefix sum; for each i add count[prefix - k].' },
       { see: 'Maximum-sum contiguous subarray', think: "Kadane's algorithm", doc: 'Maximum sum contiguous subarray' },
       { see: 'Remove / move / dedup elements in place', think: 'Slow & fast pointers', doc: 'Fast & slow pointers', note: 'Slow marks the write position; fast scans; copy only elements to keep.' },
-      { see: 'Palindromic substrings', think: 'Expand around center', note: 'Treat each index (and each gap) as a center; expand while s[l]==s[r]. O(n²).' },
+      { see: 'Palindromic substrings', think: 'Expand around center', doc: 'Expand around center' },
     ],
   },
   {

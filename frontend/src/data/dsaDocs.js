@@ -1,3 +1,52 @@
+// Real C++ solutions pulled verbatim from github.com/Sid2318/DSA (imported with
+// Vite's ?raw so nothing is escaped/mangled). Attached to the matching doc below
+// as `code` and shown in the modal in place of generic pseudocode.
+import c_binary_search from './dsa-code/binary_search.cpp?raw';
+import c_bs_on_answer from './dsa-code/bs_on_answer.cpp?raw';
+import c_rotated_array from './dsa-code/rotated_array.cpp?raw';
+import c_sliding_window from './dsa-code/sliding_window.cpp?raw';
+import c_prefix_sum from './dsa-code/prefix_sum.cpp?raw';
+import c_tree_traversal from './dsa-code/tree_traversal.cpp?raw';
+import c_bst_ops from './dsa-code/bst_ops.cpp?raw';
+import c_bfs from './dsa-code/bfs.cpp?raw';
+import c_dfs from './dsa-code/dfs.cpp?raw';
+import c_dijkstra from './dsa-code/dijkstra.cpp?raw';
+import c_dsu from './dsa-code/dsu.cpp?raw';
+import c_topo_sort from './dsa-code/topo_sort.cpp?raw';
+import c_knapsack from './dsa-code/knapsack.cpp?raw';
+import c_lis from './dsa-code/lis.cpp?raw';
+import c_lcs from './dsa-code/lcs.cpp?raw';
+import c_edit_distance from './dsa-code/edit_distance.cpp?raw';
+import c_monotonic_stack from './dsa-code/monotonic_stack.cpp?raw';
+import c_gcd from './dsa-code/gcd.cpp?raw';
+import c_heap from './dsa-code/heap.cpp?raw';
+import c_expand_center from './dsa-code/expand_center.cpp?raw';
+
+const GH = 'https://github.com/Sid2318/DSA/blob/main/';
+// doc key -> { code, file (original repo path for display + link) }
+const CODE = {
+  'Binary search': { code: c_binary_search, file: 'binary_Search/BS on 1D Array/implementation.cpp' },
+  'Binary search on answer': { code: c_bs_on_answer, file: 'basicFunctions/binarySearchLogics.cpp' },
+  'Rotated array': { code: c_rotated_array, file: 'binary_Search/BS on 1D Array/SearchinRotatedSortedArray.cpp' },
+  'Longest/shortest contiguous substring or subarray': { code: c_sliding_window, file: 'sliding window/patterns.cpp' },
+  'Many range-sum queries': { code: c_prefix_sum, file: 'prefixSum/Subarray_Sum_Equals_K.cpp' },
+  'Traversals': { code: c_tree_traversal, file: 'tree/traversal.cpp' },
+  'BST ops': { code: c_bst_ops, file: 'tree/operations_and_views.cpp' },
+  'BFS': { code: c_bfs, file: 'graph/BFS.cpp' },
+  'DFS': { code: c_dfs, file: 'graph/DFS.cpp' },
+  'Dijkstra': { code: c_dijkstra, file: 'graph/shortestPath/Dijkstras_Algorithm.cpp' },
+  'Union-Find (DSU)': { code: c_dsu, file: 'graph/Disjoint Set/Union_by_Rank_and_Size.cpp' },
+  'Topological sort': { code: c_topo_sort, file: 'graph/topological/Kahns_topological_Sort_BFS.cpp' },
+  '0/1 knapsack': { code: c_knapsack, file: 'dynamic Programming/DP on SubSequence/knapsack/1_Knapsack.cpp' },
+  'LIS': { code: c_lis, file: 'dynamic Programming/DP on LIS/Longest_Increasing_Subsequence.cpp' },
+  'LCS': { code: c_lcs, file: 'dynamic Programming/DP on String/Longest_Common_SubSequnece_Print.cpp' },
+  'Edit distance': { code: c_edit_distance, file: 'dynamic Programming/DP on String/string matching/Edit_Distance.cpp' },
+  'Monotonic stack': { code: c_monotonic_stack, file: 'Stack&queue/MonotonicStack.cpp' },
+  'GCD (Euclid)': { code: c_gcd, file: 'basicFunctions/lcm_and_gd.cpp' },
+  'Heap': { code: c_heap, file: 'heap/Min_heap_and_Max_heap.cpp' },
+  'Expand around center': { code: c_expand_center, file: 'strings/ExpandAroundCenter.cpp' },
+};
+
 // Rich documentation for flagship DSA topics, keyed by the exact cheat-sheet
 // item name (first cell of each [key, value] row). When a cheat-sheet row has a
 // matching entry here, SubjectCheat makes it clickable and opens DsaDocModal,
@@ -696,4 +745,25 @@ primes: 2 3 5 7`,
   return a`,
     steps: ['Replace (a,b) with (b, a mod b).', 'Remainders strictly decrease.', 'Stop when b hits 0.', 'a holds the GCD.'],
   },
+
+  'Expand around center': {
+    icon: '🪞', title: 'Expand Around Center', tagline: 'Grow outward from each center to find palindromes.',
+    complexity: [['Time', 'O(n²)'], ['Space', 'O(1)']],
+    idea: 'Every palindrome has a center — a single char (odd length) or a gap between two chars (even length). Treat each of the 2n−1 centers, expand while both sides match.',
+    diagram:
+`s = "babad"
+center at 'a'(1):  b[aba]d   -> "aba"
+center at 'a'(3):  bab[ada]? -> "ada"
+longest = 3`,
+    steps: ['Loop over every index and every gap as a center.', 'Expand left/right while s[l]==s[r].', 'Track the longest span found.', 'Odd + even centers cover all palindromes.'],
+  },
 };
+
+// Attach the real C++ solutions (and their GitHub links) to matching docs.
+for (const [key, { code, file }] of Object.entries(CODE)) {
+  if (DSA_DOCS[key]) {
+    DSA_DOCS[key].code = code.replace(/\s+$/, '');
+    DSA_DOCS[key].codeFile = file;
+    DSA_DOCS[key].codeSrc = GH + file.split('/').map(encodeURIComponent).join('/');
+  }
+}
