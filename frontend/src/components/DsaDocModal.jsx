@@ -1,0 +1,57 @@
+import React, { useEffect } from 'react';
+
+// Documentation modal for a single DSA topic: idea, complexity chips, an ASCII
+// visualization/diagram and pseudocode. `doc` comes from ../data/dsaDocs.js.
+export default function DsaDocModal({ doc, onClose }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
+
+  if (!doc) return null;
+  return (
+    <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true" aria-label={doc.title}>
+      <div className="modal doc-modal" onClick={(e) => e.stopPropagation()}>
+        <button className="modal-close" onClick={onClose} aria-label="Close">✕</button>
+
+        <div className="modal-head">
+          <span className="big-emoji">{doc.icon}</span>
+          <div>
+            <h2 className="modal-title">{doc.title}</h2>
+            <p className="muted">{doc.tagline}</p>
+          </div>
+        </div>
+
+        <div className="modal-body">
+          {doc.complexity && (
+            <div className="doc-chips">
+              {doc.complexity.map(([k, v]) => (
+                <span className="doc-chip" key={k}><span className="doc-chip-k">{k}</span><span className="doc-chip-v">{v}</span></span>
+              ))}
+            </div>
+          )}
+
+          {doc.idea && (<><h4>💡 Idea</h4><p className="doc-idea">{doc.idea}</p></>)}
+
+          {doc.diagram && (<>
+            <h4>📊 Visualization</h4>
+            <pre className="doc-diagram">{doc.diagram}</pre>
+          </>)}
+
+          {doc.pseudo && (<>
+            <h4>📝 Pseudocode</h4>
+            <pre className="doc-pseudo">{doc.pseudo}</pre>
+          </>)}
+
+          {doc.steps && doc.steps.length > 0 && (<>
+            <h4>🔸 How it works</h4>
+            <ol className="doc-steps">{doc.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
+          </>)}
+        </div>
+      </div>
+    </div>
+  );
+}
