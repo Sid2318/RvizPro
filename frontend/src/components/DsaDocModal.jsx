@@ -36,10 +36,23 @@ export default function DsaDocModal({ doc, onClose }) {
 
           {doc.idea && (<><h4>💡 Idea</h4><p className="doc-idea">{doc.idea}</p></>)}
 
-          {doc.diagram && (<>
+          {doc.image ? (<>
+            <h4>🖼️ Diagram</h4>
+            <figure className="doc-figure">
+              <img className="doc-img" src={doc.image.src} alt={doc.image.alt || doc.title} loading="lazy" />
+              <figcaption className="doc-credit">
+                {doc.image.source
+                  ? <a href={doc.image.source} target="_blank" rel="noreferrer">{doc.image.credit}</a>
+                  : doc.image.credit}
+                {doc.image.license && <> · {doc.image.licenseUrl
+                  ? <a href={doc.image.licenseUrl} target="_blank" rel="noreferrer">{doc.image.license}</a>
+                  : doc.image.license}</>} · via Wikimedia Commons
+              </figcaption>
+            </figure>
+          </>) : doc.diagram ? (<>
             <h4>📊 Visualization</h4>
             <pre className="doc-diagram">{doc.diagram}</pre>
-          </>)}
+          </>) : null}
 
           {doc.code ? (<>
             <h4>💻 Code
