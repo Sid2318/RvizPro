@@ -10,6 +10,8 @@ import SubjectHome, { groupBySection } from './components/SubjectHome.jsx';
 import SubjectTopic from './components/SubjectTopic.jsx';
 import SubjectQuiz from './components/SubjectQuiz.jsx';
 import SubjectCheat from './components/SubjectCheat.jsx';
+import Flashcards from './components/Flashcards.jsx';
+import FlashHub from './components/FlashHub.jsx';
 import AiCodingHome from './components/AiCodingHome.jsx';
 import AiCodingLab from './components/AiCodingLab.jsx';
 import CheatHub from './components/CheatHub.jsx';
@@ -28,11 +30,12 @@ const useHash = () => {
 
 const SD_META = { id: 'sd', emoji: '🏗️', name: 'System Design', tagline: 'Scaling, caching, databases and 10 full case studies', color: '#6366f1' };
 const CHEAT_META = { id: 'cheat', emoji: '📋', name: 'Cheatsheets', tagline: 'Every section\'s cheat sheet in one place', color: '#0ea5e9' };
+const FLASH_META = { id: 'flash', emoji: '🃏', name: 'Flashcards', tagline: 'Active-recall decks for every module', color: '#f59e0b' };
 
 export default function App() {
   const route = useHash();
   const parts = route.split('/').filter(Boolean);
-  const area = parts[0] === 'sd' ? 'sd' : parts[0] === 'ai' ? 'ai' : parts[0] === 'cheat' ? 'cheat' : parts[0] === 's' ? parts[1] : null; // 'sd' | 'ai' | 'cheat' | subject id | null (home)
+  const area = parts[0] === 'sd' ? 'sd' : parts[0] === 'ai' ? 'ai' : parts[0] === 'cheat' ? 'cheat' : parts[0] === 'flash' ? 'flash' : parts[0] === 's' ? parts[1] : null; // 'sd' | 'ai' | 'cheat' | 'flash' | subject id | null (home)
 
   const [subjects, setSubjects] = useState([]);
   const [subject, setSubject] = useState(null); // details of the currently opened subject
@@ -54,16 +57,17 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!area || area === 'sd' || area === 'ai' || area === 'cheat') { setSubject(null); return; }
+    if (!area || area === 'sd' || area === 'ai' || area === 'cheat' || area === 'flash') { setSubject(null); return; }
     setSubject(null);
     getSubject(area).then(setSubject).catch((e) => setErr(e.message));
   }, [area]);
 
   useEffect(() => { setMenu(false); }, [route]);
 
-  const all = [SD_META, ...subjects, AI_META, CHEAT_META];
+  const all = [SD_META, ...subjects, AI_META, CHEAT_META, FLASH_META];
   const cheatItems = [SD_META, ...subjects]; // areas that have a cheat sheet
-  const theme = area === 'sd' ? SD_META : area === 'ai' ? AI_META : area === 'cheat' ? CHEAT_META : subjects.find((s) => s.id === area);
+  const flashItems = [SD_META, ...subjects]; // areas that have a flashcard deck
+  const theme = area === 'sd' ? SD_META : area === 'ai' ? AI_META : area === 'cheat' ? CHEAT_META : area === 'flash' ? FLASH_META : subjects.find((s) => s.id === area);
   const accent = theme ? theme.color : '#6366f1';
 
   let page, side = null;
@@ -74,6 +78,7 @@ export default function App() {
     else if (sub === 'case' && parts[2]) page = <Case id={parts[2]} cases={cases} />;
     else if (sub === 'exercises') page = <Exercises />;
     else if (sub === 'cheatsheet') page = <Cheatsheet />;
+    else if (sub === 'flashcards') page = <Flashcards sd />;
     else if (sub === 'practice') page = <Practice />;
     else page = <SDHome topics={topics} cases={cases} err={err} />;
     side = (
@@ -88,6 +93,7 @@ export default function App() {
         <a href="#/sd/exercises" className={sub === 'exercises' ? 'active' : ''}>🧠 Design Exercises</a>
         <a href="#/sd/practice" className={sub === 'practice' ? 'active' : ''}>📝 Quiz</a>
         <a href="#/sd/cheatsheet" className={sub === 'cheatsheet' ? 'active' : ''}>📋 Cheat Sheet</a>
+        <a href="#/sd/flashcards" className={sub === 'flashcards' ? 'active' : ''}>🃏 Flashcards</a>
       </>
     );
   } else if (area === 'ai') {
@@ -110,11 +116,23 @@ export default function App() {
         {cheatItems.map((s) => <a key={s.id} href={`#/cheat/${s.id}`} className={id === s.id ? 'active' : ''}>{s.emoji} {s.name}</a>)}
       </>
     );
+  } else if (area === 'flash') {
+    const id = parts[1];
+    if (id === 'sd') page = <Flashcards sd />;
+    else if (id) page = <Flashcards sid={id} subject={subjects.find((s) => s.id === id)} />;
+    else page = <FlashHub items={flashItems} />;
+    side = (
+      <>
+        <div className="nav-title">Flashcards</div>
+        {flashItems.map((s) => <a key={s.id} href={`#/flash/${s.id}`} className={id === s.id ? 'active' : ''}>{s.emoji} {s.name}</a>)}
+      </>
+    );
   } else if (area) {
     const sub = parts[2];
     if (sub === 't' && parts[3]) page = <SubjectTopic sid={area} tid={parts[3]} subject={subject} />;
     else if (sub === 'quiz') page = <SubjectQuiz sid={area} subject={subject} />;
     else if (sub === 'cheatsheet') page = <SubjectCheat sid={area} subject={subject} />;
+    else if (sub === 'flashcards') page = <Flashcards sid={area} subject={subject} />;
     else page = <SubjectHome subject={subject} err={err} />;
     side = subject && (
       <>
@@ -127,13 +145,14 @@ export default function App() {
         <div className="nav-title">Practice</div>
         <a href={`#/s/${area}/quiz`} className={sub === 'quiz' ? 'active' : ''}>📝 Quiz</a>
         <a href={`#/s/${area}/cheatsheet`} className={sub === 'cheatsheet' ? 'active' : ''}>📋 Cheat Sheet</a>
+        <a href={`#/s/${area}/flashcards`} className={sub === 'flashcards' ? 'active' : ''}>🃏 Flashcards</a>
       </>
     );
   } else {
     page = <Home all={all} err={err} />;
   }
 
-  const href = (s) => (s.id === 'sd' ? '#/sd' : s.id === 'ai' ? '#/ai' : s.id === 'cheat' ? '#/cheat' : `#/s/${s.id}`);
+  const href = (s) => (s.id === 'sd' ? '#/sd' : s.id === 'ai' ? '#/ai' : s.id === 'cheat' ? '#/cheat' : s.id === 'flash' ? '#/flash' : `#/s/${s.id}`);
 
   return (
     <div className="app" style={{ '--accent': accent }}>
@@ -141,7 +160,7 @@ export default function App() {
         {side && <button className="burger" onClick={() => setMenu(!menu)} aria-label="Menu">☰</button>}
         <a className="brand" href="#/"><Logo size={26} /> RvizPro</a>
         <nav className="tabs">
-          {all.map((s) => <a key={s.id} href={href(s)} className={'tab' + (area === s.id ? ' on' : '')} style={area === s.id ? { borderColor: s.color, color: s.color } : undefined}>{s.emoji} <span>{s.id === 'sd' ? 'System Design' : s.id === 'ai' ? 'Ai Coding' : s.id === 'cheat' ? 'Cheatsheets' : s.id === 'servicenow' ? 'ServiceNow' : s.id.toUpperCase()}</span></a>)}
+          {all.map((s) => <a key={s.id} href={href(s)} className={'tab' + (area === s.id ? ' on' : '')} style={area === s.id ? { borderColor: s.color, color: s.color } : undefined}>{s.emoji} <span>{s.id === 'sd' ? 'System Design' : s.id === 'ai' ? 'Ai Coding' : s.id === 'cheat' ? 'Cheatsheets' : s.id === 'flash' ? 'Flashcards' : s.id === 'servicenow' ? 'ServiceNow' : s.id.toUpperCase()}</span></a>)}
         </nav>
         <button className="theme-toggle" onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')} aria-label="Toggle light/dark theme" title={mode === 'dark' ? 'Switch to light' : 'Switch to dark'}>{mode === 'dark' ? '☀️' : '🌙'}</button>
       </header>
@@ -164,7 +183,7 @@ function Home({ all, err }) {
       {err && <p className="error">API error: {err}. Is the server running on port 4000?</p>}
       <div className="grid subjects">
         {all.map((s) => (
-          <a key={s.id} className="card subject-card" style={{ '--c': s.color }} href={s.id === 'sd' ? '#/sd' : s.id === 'ai' ? '#/ai' : s.id === 'cheat' ? '#/cheat' : `#/s/${s.id}`}>
+          <a key={s.id} className="card subject-card" style={{ '--c': s.color }} href={s.id === 'sd' ? '#/sd' : s.id === 'ai' ? '#/ai' : s.id === 'cheat' ? '#/cheat' : s.id === 'flash' ? '#/flash' : `#/s/${s.id}`}>
             <div className="big-emoji">{s.emoji}</div>
             <h3>{s.name}</h3>
             <p className="muted">{s.tagline}</p>
@@ -211,6 +230,7 @@ function SDHome({ topics, cases, err }) {
         <a className="card topic-card accent" href="#/sd/exercises"><div className="big-emoji">🧠</div><h3>Design Exercises</h3><p className="muted">Open-ended prompts with checklists</p></a>
         <a className="card topic-card accent" href="#/sd/practice"><div className="big-emoji">📝</div><h3>Practice Quiz</h3><p className="muted">57 questions across all topics</p></a>
         <a className="card topic-card accent" href="#/sd/cheatsheet"><div className="big-emoji">📋</div><h3>Cheat Sheet</h3><p className="muted">Everything on one page</p></a>
+        <a className="card topic-card accent" href="#/sd/flashcards"><div className="big-emoji">🃏</div><h3>Flashcards</h3><p className="muted">Flip through every concept</p></a>
       </div>
     </div>
   );

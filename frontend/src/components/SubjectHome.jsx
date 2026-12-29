@@ -21,6 +21,7 @@ export default function SubjectHome({ subject, err }) {
       <div className="btn-row">
         <a className="btn" href={`#/s/${subject.id}/quiz`}>📝 Quiz</a>
         <a className="btn secondary" href={`#/s/${subject.id}/cheatsheet`}>📋 Cheat sheet</a>
+        <a className="btn secondary" href={`#/s/${subject.id}/flashcards`}>🃏 Flashcards</a>
       </div>
       {subject.topics.length === 0 && <p className="muted">Content for this subject is still being added.</p>}
       {groups.map((g) => (
